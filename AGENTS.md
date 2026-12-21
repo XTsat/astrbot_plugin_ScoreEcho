@@ -4,10 +4,10 @@
 > 适用项目：`astrbot_plugin_ScoreEcho`（展示名「鸣潮声骸评分」），AstrBot 插件（Python）。
 > **本项目**：AstrBot 的《鸣潮》声骸评分插件 —— 发送/引用声骸截图即可评分，支持指令与 LLM 工具（`score_wuthering_waves_echo`）两种入口，带上下文图片缓存与角色别名映射。
 >
-> **模板版本**：v0.4.12（2026-12-20） —— 本行标记本文件对应的 `astrbot-plugin` 模板版本。回填项目内容时**不要改动本行**；只有从上游合并到新版本时才把它更新为合并到的版本。
+> **模板版本**：v0.4.13（2026-12-22） —— 本行标记本文件对应的 `astrbot-plugin` 模板版本。回填项目内容时**不要改动本行**；只有从上游合并到新版本时才把它更新为合并到的版本。
 > **来源**：本文件是 [agent-templates](https://github.com/XTsat/agent-templates) 的 `templates/astrbot-plugin/AGENTS.md` 副本，最新版见该仓库 `main` 分支。
 > 用户说「更新 AGENTS」时：拉取来源模板最新版 → 跑上游 `tools/sync-check.sh <本项目路径>` 拿缺失清单（版本号一致 ≠ 正文齐全，核对同目录 `check-anchors.txt`）→ 与本地逐节比对（**含 `agent-docs/` 各细则页**）→ 合并（保留本项目已回填的插件名、命令前缀、目录结构与项目特有约定）→ 展示 diff 与改动清单，等用户确认后落盘，并把头部「模板版本」改为合并到的版本。**`agent-docs/` 必须整个带走**——缺页 = 那一类规则静默失效。**禁止整文件覆盖**。
-> **版本自检（工作时顺手做，别打扰）**：本会话**首次要写文件或准备提交前**做一次（每会话最多一次）——取上游 `https://raw.githubusercontent.com/XTsat/agent-templates/main/templates/astrbot-plugin/AGENTS.md` 头部的「模板版本」行（有 `web_fetch` 用 `web_fetch`，否则 `curl -fsSL --max-time 8 <URL>`），与本文件同格式行比较（忽略括号日期）。**只要上游版本比本文件新（major/minor/patch 任一更高）**，就在本轮回复末尾加一句提醒（`astrbot-plugin 模板 vX.Y.Z → 上游 vA.B.C，说「更新 AGENTS」可合并`）；已最新、或取不到（离线/无网/404）一律静默跳过，**不得因此中断任务，也不得自动改文件或提交**。
+> **版本自检（只在落后时提醒）**：本会话**首次要写文件或准备提交前**做一次（每会话最多一次）——取上游 `https://raw.githubusercontent.com/XTsat/agent-templates/main/templates/astrbot-plugin/AGENTS.md` 头部的「模板版本」行（有 `web_fetch` 用 `web_fetch`，否则 `curl -fsSL --max-time 8 <URL>`），按段比较与本文件的版本行（忽略括号日期）。**只有上游版本比本文件新（major/minor/patch 任一更高）时**，才在本轮回复**末尾**加一句提醒：`astrbot-plugin 模板 vX.Y.Z → 上游 vA.B.C，说「更新 AGENTS」可合并`。**已是最新一律不提**（不得写「已是最新」「已检查更新」之类结论——没提醒 = 无需动作），取不到（离线/无网/404）同样静默跳过。**不得因此中断任务，也不得自动改文件或提交**。
 
 ---
 
