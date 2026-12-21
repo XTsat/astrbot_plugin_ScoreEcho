@@ -63,7 +63,7 @@ class ScoreEchoPlugin(Star):
 
         # --- 从配置初始化缓存和别名设置 ---
         self.enable_context_cache = self.config.get("enable_context_cache", True)
-        self.context_cache_size = self.config.get("context_cache_size", 3)
+        self.context_cache_size = self.config.get("context_cache_size", 2)
         self.enable_alias_mapping = self.config.get("enable_alias_mapping", False)
         self.alias_file_path = self.config.get("alias_file_path", "")
         self.alias_map: dict[str, str] = {}
@@ -213,12 +213,13 @@ class ScoreEchoPlugin(Star):
                 images_b64.append(base64.b64encode(compressed_bytes).decode("utf-8"))
 
         except Exception as e:
+            logger.error(f"[{PLUGIN_NAME}] 图片处理失败: {e}")
             return {"success": False, "error": f"图片处理失败: {e}"}
 
         if not images_b64:
             return {"success": False, "error": "图片处理后为空，无法评分。"}
 
-        api_token = self.config.get("xwtoken", "your_token_here")
+        api_token = self.config.get("xwtoken", "")
 
         # 强制检查 xwtoken，如果无效则直接报错
         if not api_token or api_token == "your_token_here":
@@ -255,11 +256,15 @@ class ScoreEchoPlugin(Star):
                     "error": data.get("message", "API未能生成图片。"),
                 }
         except httpx.HTTPStatusError as e:
+            logger.error(
+                f"[{PLUGIN_NAME}] 评分 API 返回错误状态码 {e.response.status_code}: {e}"
+            )
             return {
                 "success": False,
                 "error": f"API请求返回错误状态码: {e.response.status_code} - {e}",
             }
         except Exception as e:
+            logger.error(f"[{PLUGIN_NAME}] 评分 API 请求或处理失败: {e}")
             return {"success": False, "error": f"API请求或处理时发生错误: {e}"}
 
     @filter.command("清空评分缓存")
@@ -269,9 +274,9 @@ class ScoreEchoPlugin(Star):
         umo = event.unified_msg_origin
         if umo in self.context_image_cache:
             del self.context_image_cache[umo]
-            yield event.plain_result("当前会話的声骸评分图片缓存已清空！")
+            yield event.plain_result("当前会话的声骸评分图片缓存已清空！")
         else:
-            yield event.plain_result("当前会話没有需要清空的缓存哦~")
+            yield event.plain_result("当前会话没有需要清空的缓存哦~")
 
     # --- 辅助函数，用于解析角色别名 ---
     def _resolve_role_alias(self, role_input: str | None) -> str | None:
