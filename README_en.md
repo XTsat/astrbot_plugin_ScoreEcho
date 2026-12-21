@@ -12,6 +12,7 @@
 - **Two ways to score**: use a command to specify the character, Cost, and main stat precisely, or let an LLM with tool calling invoke the `score_wuthering_waves_echo` tool in conversation.
 - **Multiple images and quotes**: send several images at once, or score an image quoted (replied to) in chat.
 - **Context image cache**: recent images in the conversation are cached, so you can send the image first and the command afterwards.
+- **Timed auto-scoring**: start listening with `/监听评分` and every image sent in that conversation within the time limit is scored automatically — handy for sending a batch of screenshots.
 - **Character aliases**: optionally maintain aliases right in the plugin config (multi-row list or raw JSON) and map them to canonical character names.
 
 ### New features
@@ -32,9 +33,13 @@
 | Command | Permission | Description |
 |---------|------------|-------------|
 | `/评分 [角色名] [Cost] [主词条]` | Everyone | Score the Echo in the image. All arguments are optional; `查分` / `声骸` / `生蚝` also trigger it, and no spaces are needed (e.g. `/评分卡提1c`) |
+| `/监听评分 <时长> [角色名] [Cost] [主词条] [权重ID]` | Everyone | Turn on timed auto-scoring: images sent in this conversation within the duration are scored automatically. Duration accepts `60`, `30秒`, `5分钟`, `1小时` (5 seconds to 1 hour); the other arguments are optional |
+| `/停止监听` | Everyone | Stop the timed auto-scoring of the current conversation early |
 | `/清空评分缓存` | Everyone | Clear the context image cache of the current conversation |
 
 For example: send an image with `/评分卡提1c`, or send an image first and then `/声骸 吟霖 4c 导电伤害`.
+
+Example: after `/监听评分 5分钟 卡提 1c`, every Echo screenshot sent in that conversation within 5 minutes is scored automatically with "卡提 1c". Send `/监听评分` without a duration to see the remaining time and usage.
 
 Custom weight: append a `cw_xxxxxxxx` weight ID to the command, e.g. `/评分卡提1c cw_xxxxxxxx`.
 

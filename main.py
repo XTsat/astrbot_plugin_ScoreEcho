@@ -23,6 +23,8 @@ MAX_IMAGE_PIXELS = 3840 * 2160
 MAX_DOWNLOAD_BYTES = 16 * 1024 * 1024
 IMAGE_FETCH_CONCURRENCY = 4
 API_TIMEOUT_SECONDS = 60.0
+LISTEN_MIN_SECONDS = 5
+LISTEN_MAX_SECONDS = 3600
 
 
 def _split_weight_id(text: str) -> tuple[str, str | None]:
@@ -32,6 +34,38 @@ def _split_weight_id(text: str) -> tuple[str, str | None]:
         return text, None
     weight_id = match.group(0).lower()
     return re.sub(r"\s+", " ", WEIGHT_ID_RE.sub(" ", text)).strip(), weight_id
+
+
+def _parse_duration_seconds(token: str) -> int | None:
+    """解析监听时长参数（如 60、30秒、5分钟、1小时），不带单位按秒计；格式不合法返回 None。"""
+    match = re.fullmatch(
+        r"(\d+)\s*(秒钟|秒|sec|s|分钟|分|min|m|小时|时|h)?",
+        token.strip(),
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    value = int(match.group(1))
+    unit = (match.group(2) or "s").lower()
+    if unit in ("分钟", "分", "min", "m"):
+        return value * 60
+    if unit in ("小时", "时", "h"):
+        return value * 3600
+    return value
+
+
+def _format_duration_text(seconds: int) -> str:
+    """把秒数转成「1 小时 30 分钟」这类用户可读的时长。"""
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    parts: list[str] = []
+    if hours:
+        parts.append(f"{hours} 小时")
+    if minutes:
+        parts.append(f"{minutes} 分钟")
+    if secs or not parts:
+        parts.append(f"{secs} 秒")
+    return " ".join(parts)
 
 
 async def get_image_from_direct_event(event: AstrMessageEvent) -> list[Comp.Image]:
@@ -96,6 +130,7 @@ class ScoreEchoPlugin(Star):
 
         self.submission_window_seconds = 60
         self.context_image_cache: dict[str, tuple[list[Comp.Image], float]] = {}
+        self.listen_windows: dict[str, tuple[float, str, str | None]] = {}
 
         logger.info(f"[{PLUGIN_NAME}] 鸣潮声骸评分插件加载成功")
         logger.info(
@@ -169,31 +204,68 @@ class ScoreEchoPlugin(Star):
 
     @filter.event_message_type(filter.EventMessageType.ALL, priority=-1)
     async def on_any_message_for_image_cache(self, event: AstrMessageEvent) -> None:
-        """监听并缓存所有图片，仅为无直接图片的上下文调用提供支持。"""
-        if not self.enable_context_cache:
-            return
-
-        umo = event.unified_msg_origin
+        """缓存消息中的图片，并为处于自动评分监听窗口的会话自动评分。"""
         images_in_message = [
             comp for comp in event.message_obj.message if isinstance(comp, Comp.Image)
         ]
+        if not images_in_message:
+            return
 
-        if images_in_message:
-            now = time.time()
-            cached_images, last_update_time = self.context_image_cache.get(umo, ([], 0))
-            if now - last_update_time > self.submission_window_seconds:
-                cached_images = []
-            cached_images.extend(images_in_message)
-            if self.context_cache_size > 0:
-                cached_images = cached_images[-self.context_cache_size :]
-            else:
-                cached_images = []
+        if self.enable_context_cache:
+            self._cache_context_images(event.unified_msg_origin, images_in_message)
 
-            self.context_image_cache[umo] = (cached_images, now)
-            if cached_images:
-                logger.info(
-                    f"[{PLUGIN_NAME}] 已更新会话 {umo} 的上下文缓存，当前共 {len(cached_images)} 张图片。"
+        await self._auto_score_listened_images(event, images_in_message)
+
+    def _cache_context_images(self, umo: str, images: list[Comp.Image]) -> None:
+        """把图片写入会话的上下文缓存，超出提交窗口的旧图片会被丢弃。"""
+        now = time.time()
+        cached_images, last_update_time = self.context_image_cache.get(umo, ([], 0))
+        if now - last_update_time > self.submission_window_seconds:
+            cached_images = []
+        cached_images.extend(images)
+        if self.context_cache_size > 0:
+            cached_images = cached_images[-self.context_cache_size :]
+        else:
+            cached_images = []
+
+        self.context_image_cache[umo] = (cached_images, now)
+        if cached_images:
+            logger.info(
+                f"[{PLUGIN_NAME}] 已更新会话 {umo} 的上下文缓存，当前共 {len(cached_images)} 张图片。"
+            )
+
+    async def _auto_score_listened_images(
+        self, event: AstrMessageEvent, images: list[Comp.Image]
+    ) -> None:
+        """会话处于监听窗口时自动评分消息里的图片，并阻止消息继续交给 LLM。"""
+        umo = event.unified_msg_origin
+        window = self.listen_windows.get(umo)
+        if not window:
+            return
+        expires_at, command_str, weight_id = window
+        if time.monotonic() >= expires_at:
+            self.listen_windows.pop(umo, None)
+            logger.info(f"[{PLUGIN_NAME}] 会话 {umo} 的自动评分监听已到期。")
+            return
+        # 消息本身带评分指令时交给指令入口处理，避免同一张图评分两次
+        if re.match(r"^(评分|查分|声骸|生蚝)", event.message_str.strip(), re.IGNORECASE):
+            return
+
+        logger.info(
+            f"[{PLUGIN_NAME}] 会话 {umo} 处于自动评分监听中，开始为该消息的 {len(images)} 张图片评分。"
+        )
+        if umo in self.context_image_cache:
+            del self.context_image_cache[umo]
+        result = await self._perform_scoring(command_str, images, weight_id)
+        if result["success"]:
+            await event.send(
+                event.chain_result(
+                    [Comp.Image(file=f"base64://{result['image_base64']}")]
                 )
+            )
+        else:
+            await event.send(event.plain_result(f"评分失败了：\n{result['error']}"))
+        event.stop_event()
 
     async def _get_images_from_context(
         self, event: AstrMessageEvent
@@ -429,6 +501,81 @@ class ScoreEchoPlugin(Star):
         else:
             yield event.plain_result("当前会话没有需要清空的缓存哦~")
 
+    @filter.command("监听评分")
+    async def cmd_listen_score(
+        self, event: AstrMessageEvent
+    ) -> AsyncGenerator[MessageEventResult, None]:
+        """开启限时自动评分：窗口内本会话发出的图片都会自动评分。"""
+        umo = event.unified_msg_origin
+        text = event.message_str.strip()
+        if text.startswith("监听评分"):
+            text = text[len("监听评分") :].strip()
+        if not text:
+            yield event.plain_result(self._listen_status_text(umo))
+            return
+
+        duration_token, _, rest = text.partition(" ")
+        seconds = _parse_duration_seconds(duration_token)
+        if seconds is None:
+            yield event.plain_result(
+                "❌ 请把监听时长写在最前面，例如 /监听评分 5分钟 或 /监听评分 60秒，时长最长 1 小时。"
+            )
+            return
+        if seconds < LISTEN_MIN_SECONDS or seconds > LISTEN_MAX_SECONDS:
+            yield event.plain_result(
+                f"❌ 监听时长需在 {LISTEN_MIN_SECONDS} 秒到 {_format_duration_text(LISTEN_MAX_SECONDS)}之间。"
+            )
+            return
+
+        role, cost, main_stat, weight_id = self._parse_score_args(rest.strip())
+        resolved_role = self._resolve_role_alias(role)
+        command_str = " ".join(p for p in [resolved_role, cost, main_stat] if p)
+        self.listen_windows[umo] = (
+            time.monotonic() + seconds,
+            command_str,
+            weight_id,
+        )
+        logger.info(
+            f"[{PLUGIN_NAME}] 会话 {umo} 开启自动评分监听：{seconds} 秒，参数 '{command_str}'，权重 {weight_id or '默认'}。"
+        )
+
+        lines = [
+            f"✅ 已开启自动评分监听：接下来 {_format_duration_text(seconds)}内，本会话发送的图片都会自动评分。"
+        ]
+        if command_str:
+            lines.append(f"评分参数：{command_str}")
+        if weight_id:
+            lines.append(f"权重：{weight_id}")
+        lines.append("发送 /停止监听 可提前结束。")
+        yield event.plain_result("\n".join(lines))
+
+    @filter.command("停止监听")
+    async def cmd_stop_listen(
+        self, event: AstrMessageEvent
+    ) -> AsyncGenerator[MessageEventResult, None]:
+        umo = event.unified_msg_origin
+        if self.listen_windows.pop(umo, None):
+            logger.info(f"[{PLUGIN_NAME}] 会话 {umo} 已手动停止自动评分监听。")
+            yield event.plain_result("🛑 已停止自动评分监听。")
+        else:
+            yield event.plain_result("当前没有在监听自动评分。")
+
+    def _listen_status_text(self, umo: str) -> str:
+        """返回当前监听状态，未在监听时返回用法说明。"""
+        window = self.listen_windows.get(umo)
+        if window:
+            remaining = window[0] - time.monotonic()
+            if remaining > 0:
+                return (
+                    f"⏳ 当前正在自动评分监听，还剩 {_format_duration_text(math.ceil(remaining))}。"
+                    "发送图片即可自动评分，发送 /停止监听 可提前结束。"
+                )
+            self.listen_windows.pop(umo, None)
+        return (
+            "用法：/监听评分 <时长> [角色名] [Cost] [主词条] [权重ID]\n"
+            "时长支持 60、30秒、5分钟、1小时（5 秒 ~ 1 小时）；开启后该会话在时长内发送的图片都会自动评分。"
+        )
+
     # --- 辅助函数，用于解析角色别名 ---
     def _resolve_role_alias(self, role_input: str | None) -> str | None:
         """根据加载的别名表解析角色名"""
@@ -440,6 +587,27 @@ class ScoreEchoPlugin(Star):
         if resolved_name != role_input:
             logger.info(f"[{PLUGIN_NAME}] 角色别名解析: '{role_input}' -> '{resolved_name}'")
         return resolved_name
+
+    # --- 辅助函数，用于解析评分参数 ---
+    def _parse_score_args(
+        self, text: str
+    ) -> tuple[str | None, str | None, str | None, str | None]:
+        """解析评分参数文本，返回（角色名、COST、主词条、自定义权重 ID）。"""
+        remainder, weight_id = _split_weight_id(text)
+        cost = None
+        cost_match = re.search(r"([134]c|c[134])", remainder, re.IGNORECASE)
+        if cost_match:
+            cost = cost_match.group(1)
+            remainder = remainder.replace(cost, "").strip()
+
+        role = None
+        main_stat = None
+        if remainder:
+            parts = remainder.split(maxsplit=1)
+            role = parts[0]
+            if len(parts) > 1:
+                main_stat = parts[1]
+        return role, cost, main_stat, weight_id
 
     # --- LLM 钩子 (实现无空格指令解析) ---
     @filter.on_llm_request(priority=1919810)  # 设置一个高优先级，确保拦截 hook
@@ -463,26 +631,7 @@ class ScoreEchoPlugin(Star):
         event.stop_event()
 
         args_str = match.group(2)
-        args_str, weight_id = _split_weight_id(args_str)
-        role = None
-        cost = None
-        main_stat = None
-
-        # 1. 提取 Cost (支持 1c, 3c, 4c, c1, c3, c4, 忽略大小写)
-        cost_match = re.search(r"([134]c|c[134])", args_str, re.IGNORECASE)
-        if cost_match:
-            cost = cost_match.group(1)
-            # 从参数字符串中移除 cost，剩余部分作为角色名/主词条
-            args_str = args_str.replace(cost, "").strip()
-
-        # 2. 提取角色名和主词条
-        # 如果剩余字符串包含空格，尝试分割为 角色 和 主词条
-        # 如果没有空格，则认为剩余部分全是角色名
-        if args_str:
-            parts = args_str.split(maxsplit=1)
-            role = parts[0]
-            if len(parts) > 1:
-                main_stat = parts[1]
+        role, cost, main_stat, weight_id = self._parse_score_args(args_str)
 
         # 3. 获取图片
         images = await self._get_images_from_context(event)
