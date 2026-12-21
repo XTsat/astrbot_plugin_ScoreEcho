@@ -1,7 +1,6 @@
 name: astrbot_plugin_ScoreEcho
 display_name: 鸣潮声骸评分
-desc: 通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用、LLM 工具调用。
-short_desc: 鸣潮声骸截图评分
+desc: 通过小维 API 提供快速的鸣潮声骸评分，支持截图评分、指令与 LLM 工具调用，未填 Token 时也可使用网页免费接口。
 version: "4.1.0"
 author: XTsat
 contributors:

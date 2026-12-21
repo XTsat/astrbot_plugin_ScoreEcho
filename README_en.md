@@ -1,7 +1,7 @@
 <div align="center">
 <img src="logo.png" alt="Echoscore" width="160" />
 <h1>Echoscore</h1>
-<p><strong>Fast Wuthering Waves Echo scoring via the Xiaowei API, supporting images, quotes, and LLM tool calls.</strong></p>
+<p><strong>Fast Wuthering Waves Echo scoring via the Xiaowei API, supporting screenshots, commands and LLM tool calls; works without a token via the free web endpoint.</strong></p>
 <p><sub>Echo Scoring &nbsp;&nbsp; Screenshot Scoring &nbsp;&nbsp; Context Cache &nbsp;&nbsp; Role Aliases &nbsp;&nbsp; LLM Tool</sub></p>
 <p><a href="README.md">中文</a> &nbsp;/&nbsp; <strong>English</strong></p>
 </div>
@@ -19,6 +19,7 @@
 - **Score image template pool**: choose which score image template(s) to use.
 - **Custom weights**: include a `cw_xxxxxxxx` weight ID in a command or LLM tool call to score with that weight (weights at [www.loping151.site](https://www.loping151.site)).
 - **Output language**: choose the score image output language in the plugin config (`lang`).
+- **Works without a token**: when `xwtoken` is empty, the plugin falls back to the free web scoring endpoint by default — rate-limited per IP per day; a set `xwtoken` always takes priority.
 
 ## How to get xwtoken
 

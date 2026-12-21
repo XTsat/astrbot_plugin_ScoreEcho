@@ -1,7 +1,7 @@
 <div align="center">
 <img src="logo.png" alt="鸣潮声骸评分" width="160" />
 <h1>鸣潮声骸评分</h1>
-<p><strong>通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用、LLM 工具调用。</strong></p>
+<p><strong>通过小维 API 提供快速的鸣潮声骸评分，支持截图评分、指令与 LLM 工具调用，未填 Token 时也可使用网页免费接口。</strong></p>
 <p><sub>声骸评分 &nbsp;&nbsp; 截图评分 &nbsp;&nbsp; 上下文缓存 &nbsp;&nbsp; 角色别名 &nbsp;&nbsp; LLM 工具</sub></p>
 <p><strong>中文</strong> &nbsp;/&nbsp; <a href="README_en.md">English</a></p>
 </div>
@@ -19,6 +19,7 @@
 - **评分图模板池**：可指定评分图使用的模板。
 - **自定义权重**：在指令或 LLM 工具里带上 `cw_xxxxxxxx` 权重 ID，即可按该权重评分（权重见 [www.loping151.site](https://www.loping151.site)）。
 - **输出语言**：可在插件配置里选择评分图输出语言（`lang`）。
+- **无需 Token 也能用**：未填 `xwtoken` 时默认改用网页免费接口评分，该接口按 IP 每日限次；填了 `xwtoken` 优先走 Token 接口。
 
 ## 如何获取 xwtoken
 
