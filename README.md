@@ -13,6 +13,9 @@
 - **多图与引用**：支持一次发送多张图片，也支持对聊天中回复（引用）的图片进行评分。
 - **上下文图片缓存**：插件会缓存对话中最近的图片，先发图再发指令也能评分。
 - **角色别名**：可选开启自定义角色别名，按 WutheringWavesUID 的别名表把输入的角色别名映射为标准角色名。
+
+### 新增功能
+
 - **评分图模板池**：可从多个评分图模板中指定随机范围。
 
 ## 如何获取 xwtoken
@@ -40,13 +43,19 @@
 |--------|------|--------|------|
 | 小维API Token（`xwtoken`） | string | `""` | 必填，获取方式见「如何获取 xwtoken」 |
 | API Endpoint（`endpoint`） | string | `https://scoreecho.loping151.site/score` | 评分 API 的完整 URL，通常无需修改 |
-| 评分图模板池（`templates`） | list | `["all"]` | 可选 `all`、`ribbon`、`porcelain`、`midnight`、`scoreband`、`legacy_dark`；留空或包含 `all` 时按全部模板随机 |
+| 评分图模板池（`templates`） | list | `["all"]` | 可选 `all`、`ribbon`、`porcelain`、`midnight`、`scoreband`、`legacy_dark`；各模板样式见「其它」中的示意图，留空或包含 `all` 时按全部模板随机 |
 | 是否开启上下文图片缓存（`enable_context_cache`） | bool | `true` | 开启后会缓存近期消息中的图片 |
 | 上下文缓存图片数量（`context_cache_size`） | int | `2` | 每个会话最多缓存的图片数量，仅在开启上下文图片缓存时生效 |
 | 是否启用自定义角色别名（`enable_alias_mapping`） | bool | `false` | 开启后按别名表把用户输入的角色别名转换为标准角色名 |
 | 角色别名文件路径（`alias_file_path`） | string | `gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json` | 角色别名 JSON 文件的绝对路径，仅在启用自定义角色别名时生效 |
 
 ## 其它
+
+### 评分图模板选项
+
+`templates` 可选的评分图模板样式：
+
+![评分图模板样式](docs/score_templates.png)
 
 ### 致谢
 

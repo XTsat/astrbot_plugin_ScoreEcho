@@ -13,6 +13,9 @@
 - **Multiple images and quotes**: send several images at once, or score an image quoted (replied to) in chat.
 - **Context image cache**: recent images in the conversation are cached, so you can send the image first and the command afterwards.
 - **Character aliases**: optionally map aliases from a WutheringWavesUID alias file to canonical character names.
+
+### New features
+
 - **Score image template pool**: restrict which score image templates are randomly picked.
 
 ## How to get xwtoken
@@ -40,13 +43,19 @@ After enabling the `score_wuthering_waves_echo` tool in the persona settings, yo
 |--------|------|---------|-------------|
 | Xiaowei API Token (`xwtoken`) | string | `""` | Required; see "How to get xwtoken" |
 | API Endpoint (`endpoint`) | string | `https://scoreecho.loping151.site/score` | Full URL of the scoring API; normally no need to change |
-| Score image template pool (`templates`) | list | `["all"]` | One or more of `all`, `ribbon`, `porcelain`, `midnight`, `scoreband`, `legacy_dark`; empty or `all` means pick from all templates |
+| Score image template pool (`templates`) | list | `["all"]` | One or more of `all`, `ribbon`, `porcelain`, `midnight`, `scoreband`, `legacy_dark`; see the examples under "Misc" for the styles; empty or `all` means pick from all templates |
 | Enable context image cache (`enable_context_cache`) | bool | `true` | Cache recent images from messages |
 | Context cache image limit (`context_cache_size`) | int | `2` | Maximum number of images cached per conversation; only applies when the context cache is enabled |
 | Enable custom character aliases (`enable_alias_mapping`) | bool | `false` | Map user-entered character aliases to canonical names via the alias file |
 | Character alias file path (`alias_file_path`) | string | `gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json` | Absolute path to the character alias JSON file; only applies when custom aliases are enabled |
 
 ## Misc
+
+### Score image template options
+
+Available score image template styles for `templates`:
+
+![Score image template styles](docs/score_templates.png)
 
 ### Credits
 
