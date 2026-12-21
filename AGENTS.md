@@ -25,7 +25,7 @@
 |---|---|
 | `main.py` | 全部后端逻辑：图片获取与缓存、图片压缩、评分 API 请求、指令与 LLM 工具入口 |
 | `metadata.yaml` | 插件元数据（版本源） |
-| `_conf_schema.json` | WebUI 配置 Schema（7 个顶层 key，平铺） |
+| `_conf_schema.json` | WebUI 配置 Schema（8 个顶层 key，平铺） |
 | `README.md` | 中文文档 |
 | `logo.png` | 插件图标 |
 | `agent-docs/` | 模板细则页（随模板复制而来，不是项目文档） |
@@ -76,7 +76,7 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 |------|------|------|
 | `/清空评分缓存` | 全部 | 清除当前会话的上下文图片缓存 |
 | `评分` / `查分` / `声骸` / `生蚝` + 参数 | 全部 | `@filter.on_llm_request(priority=1919810)` 以正则拦截，**不是** `filter.command` 注册 |
-| LLM 工具 `score_wuthering_waves_echo` | 全部 | 参数 `role` / `cost` / `main_stat`，均由模型按对话填写 |
+| LLM 工具 `score_wuthering_waves_echo` | 全部 | 参数 `role` / `cost` / `main_stat` / `weight_id`，均由模型按对话填写 |
 
 ## 7. 文档维护规范（强制）
 
@@ -128,3 +128,5 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 - **配置默认值**：`self.config.get(...)` 的回落值以 `_conf_schema.json` 的 `default` 为准（`context_cache_size` 2、`xwtoken` 空串），改默认值两处一起改。
 - **插件 name 沿用上游 `astrbot_plugin_echoscore`**：与仓库/目录名 `astrbot_plugin_ScoreEcho` 不同，这是上游插件身份，改名会让老用户更新断掉，别动；`@register` 的插件名、作者、链接同样沿用上游。
 - **评分结果图用 `Comp.Image(file=f"base64://{...}")` 直接发回**，不走 `event.plain_result`。
+- **自定义权重**：指令或 LLM 工具传 `weight_id`（`cw_xxxxxxxx`，正则见 `WEIGHT_ID_RE`）时作为 payload 的 `weight_id` 字段传评分 API。
+- **输出语言**：配置 `lang` 直读，非空时作为 payload 的 `lang` 字段传给评分 API；默认 `chs`。

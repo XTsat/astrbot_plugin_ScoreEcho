@@ -17,6 +17,8 @@
 ### New features
 
 - **Score image template pool**: restrict which score image templates are randomly picked.
+- **Custom weights**: include a `cw_xxxxxxxx` weight ID in a command or LLM tool call to score with that weight (weights at www.loping151.site).
+- **Output language**: choose the score image output language in the plugin config (`lang`).
 
 ## How to get xwtoken
 
@@ -33,6 +35,8 @@
 
 For example: send an image with `/评分卡提1c`, or send an image first and then `/声骸 吟霖 4c 导电伤害`.
 
+Custom weight: append a `cw_xxxxxxxx` weight ID to the command, e.g. `/评分卡提1c cw_xxxxxxxx`.
+
 ### LLM mode
 
 After enabling the `score_wuthering_waves_echo` tool in the persona settings, you can ask the LLM in natural language to score the Echo in an image, e.g. "帮我看一下这个声骸" or "看看这个 1c 给大贝姐用怎么样？". Context caching and character aliases work the same way here.
@@ -43,6 +47,7 @@ After enabling the `score_wuthering_waves_echo` tool in the persona settings, yo
 |--------|------|---------|-------------|
 | Xiaowei API Token (`xwtoken`) | string | `""` | Required; see "How to get xwtoken" |
 | API Endpoint (`endpoint`) | string | `https://scoreecho.loping151.site/score` | Full URL of the scoring API; normally no need to change |
+| Output language (`lang`) | string | `chs` | Output language: chs (简体中文), en (English), cht (繁體中文), jp (日本語), kr (한국어) |
 | Score image template pool (`templates`) | list | `["all"]` | One or more of `all`, `ribbon`, `porcelain`, `midnight`, `scoreband`, `legacy_dark`; see the examples under "Misc" for the styles; empty or `all` means pick from all templates |
 | Enable context image cache (`enable_context_cache`) | bool | `true` | Cache recent images from messages |
 | Context cache image limit (`context_cache_size`) | int | `2` | Maximum number of images cached per conversation; only applies when the context cache is enabled |

@@ -12,6 +12,14 @@
     "hint": "小维评分API的完整URL",
     "default": "https://scoreecho.loping151.site/score"
   },
+  "lang": {
+    "description": "输出语言",
+    "type": "string",
+    "hint": "输出语言：chs（简体中文）、en（English）、cht（繁體中文）、jp（日本語）、kr（한국어）。",
+    "options": ["chs", "en", "cht", "jp", "kr"],
+    "labels": ["简体中文", "English", "繁體中文", "日本語", "한국어"],
+    "default": "chs"
+  },
   "templates": {
     "description": "评分图模板池",
     "type": "list",

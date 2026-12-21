@@ -16,6 +16,16 @@ from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star, register
 
 PLUGIN_NAME = "astrbot_plugin_echoscore"
+WEIGHT_ID_RE = re.compile(r"[cC][wW]_[0-9a-zA-Z]{8}")
+
+
+def _split_weight_id(text: str) -> tuple[str, str | None]:
+    """从指令文本中拆出自定义权重 ID（cw_xxxxxxxx），返回清理后的文本与 ID。"""
+    match = WEIGHT_ID_RE.search(text)
+    if not match:
+        return text, None
+    weight_id = match.group(0).lower()
+    return re.sub(r"\s+", " ", WEIGHT_ID_RE.sub(" ", text)).strip(), weight_id
 
 
 async def get_image_from_direct_event(event: AstrMessageEvent) -> list[Comp.Image]:
@@ -189,7 +199,10 @@ class ScoreEchoPlugin(Star):
         return templates
 
     async def _perform_scoring(
-        self, command_str: str, images: list[Comp.Image]
+        self,
+        command_str: str,
+        images: list[Comp.Image],
+        weight_id: str | None = None,
     ) -> dict[str, object]:
         images_b64 = []
         try:
@@ -241,6 +254,11 @@ class ScoreEchoPlugin(Star):
         templates = self._get_score_templates()
         if templates:
             payload["templates"] = templates
+        if weight_id:
+            payload["weight_id"] = weight_id
+        lang = str(self.config.get("lang") or "").strip()
+        if lang:
+            payload["lang"] = lang
 
         try:
             response = await self.http_client.post(
@@ -312,6 +330,7 @@ class ScoreEchoPlugin(Star):
         event.stop_event()
 
         args_str = match.group(2)
+        args_str, weight_id = _split_weight_id(args_str)
         role = None
         cost = None
         main_stat = None
@@ -356,7 +375,7 @@ class ScoreEchoPlugin(Star):
             logger.info(f"[{PLUGIN_NAME}] 指令任务开始，已清除会话 {umo} 的上下文缓存。")
 
         # 7. 执行评分
-        result = await self._perform_scoring(command_str, images)
+        result = await self._perform_scoring(command_str, images, weight_id)
 
         if result["success"]:
             await event.send(
@@ -375,6 +394,7 @@ class ScoreEchoPlugin(Star):
         role: str | None = None,
         cost: str | None = None,
         main_stat: str | None = None,
+        weight_id: str | None = None,
     ) -> str:
         """
         鸣潮角色声骸评分工具，可以对声骸截图进行评分。
@@ -382,6 +402,7 @@ class ScoreEchoPlugin(Star):
             role (str): 角色名。如果用户没有指定，则忽略。
             cost (str): 声骸的COST值，例如'4c', 非必需。
             main_stat (str): 声骸的主词条，例如'暴击'或'攻击'，非必需。
+            weight_id (str): 自定义权重 ID，例如'cw_12345678'，非必需。
         """
         logger.info(
             f"[{PLUGIN_NAME}] LLM tool 'score_wuthering_waves_echo' called with: role={role}, cost={cost}, main_stat={main_stat}"
@@ -402,7 +423,7 @@ class ScoreEchoPlugin(Star):
 
         parts = [p for p in [resolved_role, cost, main_stat] if p]
         command_str = " ".join(parts)
-        result = await self._perform_scoring(command_str, images)
+        result = await self._perform_scoring(command_str, images, weight_id)
 
         if result["success"]:
             await event.send(

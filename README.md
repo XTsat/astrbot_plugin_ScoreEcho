@@ -17,6 +17,8 @@
 ### 新增功能
 
 - **评分图模板池**：可从多个评分图模板中指定随机范围。
+- **自定义权重**：在指令或 LLM 工具里带上 `cw_xxxxxxxx` 权重 ID，即可按该权重评分（权重见 www.loping151.site）。
+- **输出语言**：可在插件配置里选择评分图输出语言（`lang`）。
 
 ## 如何获取 xwtoken
 
@@ -33,6 +35,8 @@
 
 例：发送图片并附 `/评分卡提1c`，或先发图再发 `/声骸 吟霖 4c 导电伤害`。
 
+自定义权重：在指令里带上 `cw_xxxxxxxx` 权重 ID，如 `/评分卡提1c cw_xxxxxxxx`。
+
 ### LLM 模式
 
 在人格设置中启用 `score_wuthering_waves_echo` 工具后，可以直接用自然语言让 LLM 为图片中的声骸评分，例如「帮我看一下这个声骸」「看看这个 1c 给大贝姐用怎么样？」。上下文缓存和角色别名同样生效。
@@ -43,6 +47,7 @@
 |--------|------|--------|------|
 | 小维API Token（`xwtoken`） | string | `""` | 必填，获取方式见「如何获取 xwtoken」 |
 | API Endpoint（`endpoint`） | string | `https://scoreecho.loping151.site/score` | 评分 API 的完整 URL，通常无需修改 |
+| 输出语言（`lang`） | string | `chs` | 输出语言：chs（简体中文）、en（English）、cht（繁體中文）、jp（日本語）、kr（한국어） |
 | 评分图模板池（`templates`） | list | `["all"]` | 可选 `all`、`ribbon`、`porcelain`、`midnight`、`scoreband`、`legacy_dark`；各模板样式见「其它」中的示意图，留空或包含 `all` 时按全部模板随机 |
 | 是否开启上下文图片缓存（`enable_context_cache`） | bool | `true` | 开启后会缓存近期消息中的图片 |
 | 上下文缓存图片数量（`context_cache_size`） | int | `2` | 每个会话最多缓存的图片数量，仅在开启上下文图片缓存时生效 |
