@@ -3,17 +3,19 @@ import base64
 import json
 import re
 import time
+from collections.abc import AsyncGenerator
 from io import BytesIO
-from typing import Any
 
 import httpx
 from PIL import Image
 
 import astrbot.api.message_components as Comp
 from astrbot.api import AstrBotConfig, logger
-from astrbot.api.event import AstrMessageEvent, filter
+from astrbot.api.event import AstrMessageEvent, MessageEventResult, filter
 from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star, register
+
+PLUGIN_NAME = "astrbot_plugin_echoscore"
 
 
 async def get_image_from_direct_event(event: AstrMessageEvent) -> list[Comp.Image]:
@@ -31,6 +33,7 @@ async def get_image_from_direct_event(event: AstrMessageEvent) -> list[Comp.Imag
                         if isinstance(reply_comp, Comp.Image):
                             images.append(reply_comp)
     except AttributeError:
+        # 事件对象没有 message_obj.message 结构时，视为没有直接图片
         pass
 
     unique_images = []
@@ -53,7 +56,7 @@ async def get_image_from_direct_event(event: AstrMessageEvent) -> list[Comp.Imag
     "https://github.com/timetetng/astrbot_plugin_echoscore",
 )
 class ScoreEchoPlugin(Star):
-    def __init__(self, context: Context, config: AstrBotConfig):
+    def __init__(self, context: Context, config: AstrBotConfig) -> None:
         super().__init__(context)
         self.config = config
         self.http_client = httpx.AsyncClient(timeout=30.0)
@@ -68,12 +71,12 @@ class ScoreEchoPlugin(Star):
         self.submission_window_seconds = 60
         self.context_image_cache: dict[str, tuple[list[Comp.Image], float]] = {}
 
-        logger.info("鸣潮声骸评分插件加载成功")
+        logger.info(f"[{PLUGIN_NAME}] 鸣潮声骸评分插件加载成功")
         logger.info(
-            f"上下文图片缓存: {'已开启' if self.enable_context_cache else '已关闭'}, 缓存数量: {self.context_cache_size}"
+            f"[{PLUGIN_NAME}] 上下文图片缓存: {'已开启' if self.enable_context_cache else '已关闭'}, 缓存数量: {self.context_cache_size}"
         )
         logger.info(
-            f"角色别名映射: {'已开启' if self.enable_alias_mapping else '已关闭'}"
+            f"[{PLUGIN_NAME}] 角色别名映射: {'已开启' if self.enable_alias_mapping else '已关闭'}"
         )
 
         # --- 加载别名文件并构建反向映射表 ---
@@ -90,22 +93,22 @@ class ScoreEchoPlugin(Star):
                         )
 
                 logger.info(
-                    f"成功加载角色别名文件，共构建 {len(self.alias_map)} 条别名映射。"
+                    f"[{PLUGIN_NAME}] 成功加载角色别名文件，共构建 {len(self.alias_map)} 条别名映射。"
                 )
 
             except FileNotFoundError:
-                logger.error(f"角色别名文件未找到，路径: {self.alias_file_path}")
+                logger.error(f"[{PLUGIN_NAME}] 角色别名文件未找到，路径: {self.alias_file_path}")
             except json.JSONDecodeError:
                 logger.error(
-                    f"角色别名文件格式错误，请检查是否为有效的JSON文件: {self.alias_file_path}"
+                    f"[{PLUGIN_NAME}] 角色别名文件格式错误，请检查是否为有效的JSON文件: {self.alias_file_path}"
                 )
             except Exception as e:
-                logger.error(f"加载角色别名文件时发生未知错误: {e}")
+                logger.error(f"[{PLUGIN_NAME}] 加载角色别名文件时发生未知错误: {e}")
         elif self.enable_alias_mapping:
-            logger.warning("已启用角色别名映射，但未提供别名文件路径。")
+            logger.warning(f"[{PLUGIN_NAME}] 已启用角色别名映射，但未提供别名文件路径。")
 
     @filter.event_message_type(filter.EventMessageType.ALL, priority=-1)
-    async def on_any_message_for_image_cache(self, event: AstrMessageEvent):
+    async def on_any_message_for_image_cache(self, event: AstrMessageEvent) -> None:
         """监听并缓存所有图片，仅为无直接图片的上下文调用提供支持。"""
         if not self.enable_context_cache:
             return
@@ -129,7 +132,7 @@ class ScoreEchoPlugin(Star):
             self.context_image_cache[umo] = (cached_images, now)
             if cached_images:
                 logger.info(
-                    f"[EchoScore Cache] 已更新会话 {umo} 的上下文缓存，当前共 {len(cached_images)} 张图片。"
+                    f"[{PLUGIN_NAME}] 已更新会话 {umo} 的上下文缓存，当前共 {len(cached_images)} 张图片。"
                 )
 
     async def _get_images_from_context(
@@ -137,7 +140,7 @@ class ScoreEchoPlugin(Star):
     ) -> list[Comp.Image]:
         images = await get_image_from_direct_event(event)
         if images:
-            logger.info(f"图片获取：从直接消息/引用中找到 {len(images)} 张图片。")
+            logger.info(f"[{PLUGIN_NAME}] 图片获取：从直接消息/引用中找到 {len(images)} 张图片。")
             return images
 
         if not images and self.enable_context_cache:
@@ -146,7 +149,7 @@ class ScoreEchoPlugin(Star):
             if cached_data:
                 images = cached_data[0]
                 logger.info(
-                    f"图片获取：从上下文缓存为会话 {umo} 找到了 {len(images)} 张图片。"
+                    f"[{PLUGIN_NAME}] 图片获取：从上下文缓存为会话 {umo} 找到了 {len(images)} 张图片。"
                 )
 
         return images
@@ -187,7 +190,7 @@ class ScoreEchoPlugin(Star):
 
     async def _perform_scoring(
         self, command_str: str, images: list[Comp.Image]
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         images_b64 = []
         try:
             # 1. 准备图片处理任务
@@ -260,7 +263,9 @@ class ScoreEchoPlugin(Star):
             return {"success": False, "error": f"API请求或处理时发生错误: {e}"}
 
     @filter.command("清空评分缓存")
-    async def clear_score_cache_command(self, event: AstrMessageEvent):
+    async def clear_score_cache_command(
+        self, event: AstrMessageEvent
+    ) -> AsyncGenerator[MessageEventResult, None]:
         umo = event.unified_msg_origin
         if umo in self.context_image_cache:
             del self.context_image_cache[umo]
@@ -277,14 +282,14 @@ class ScoreEchoPlugin(Star):
         # 使用.get()方法，如果找不到别名，则返回原输入值
         resolved_name = self.alias_map.get(role_input.lower(), role_input)
         if resolved_name != role_input:
-            logger.info(f"角色别名解析: '{role_input}' -> '{resolved_name}'")
+            logger.info(f"[{PLUGIN_NAME}] 角色别名解析: '{role_input}' -> '{resolved_name}'")
         return resolved_name
 
     # --- LLM 钩子 (实现无空格指令解析) ---
     @filter.on_llm_request(priority=1919810)  # 设置一个高优先级，确保拦截 hook
     async def on_llm_request_handler(
         self, event: AstrMessageEvent, req: ProviderRequest
-    ):
+    ) -> None:
         """
         监听 LLM 请求，拦截评分命令（如 /评分千咲, @bot 声骸4c 等）。
         如果匹配到命令，则停止 LLM 请求并自行处理评分。
@@ -343,7 +348,7 @@ class ScoreEchoPlugin(Star):
         umo = event.unified_msg_origin
         if umo in self.context_image_cache:
             del self.context_image_cache[umo]
-            logger.info(f"指令任务开始，已清除会话 {umo} 的上下文缓存。")
+            logger.info(f"[{PLUGIN_NAME}] 指令任务开始，已清除会话 {umo} 的上下文缓存。")
 
         # 7. 执行评分
         result = await self._perform_scoring(command_str, images)
@@ -374,7 +379,7 @@ class ScoreEchoPlugin(Star):
             main_stat (str): 声骸的主词条，例如'暴击'或'攻击'，非必需。
         """
         logger.info(
-            f"LLM tool 'score_wuthering_waves_echo' called with: role={role}, cost={cost}, main_stat={main_stat}"
+            f"[{PLUGIN_NAME}] LLM tool 'score_wuthering_waves_echo' called with: role={role}, cost={cost}, main_stat={main_stat}"
         )
 
         images = await self._get_images_from_context(event)
@@ -385,7 +390,7 @@ class ScoreEchoPlugin(Star):
         umo = event.unified_msg_origin
         if umo in self.context_image_cache:
             del self.context_image_cache[umo]
-            logger.info(f"LLM任务开始，已清除会话 {umo} 的上下文缓存。")
+            logger.info(f"[{PLUGIN_NAME}] LLM任务开始，已清除会话 {umo} 的上下文缓存。")
 
         # --- 解析角色别名 ---
         resolved_role = self._resolve_role_alias(role)
@@ -404,6 +409,6 @@ class ScoreEchoPlugin(Star):
         else:
             return f"{resolved_role}的声骸评分失败了，请将以下原因告知用户：{result['error']}"
 
-    async def terminate(self):
+    async def terminate(self) -> None:
         await self.http_client.aclose()
-        logger.info("鸣潮声骸评分插件已关闭")  #
+        logger.info(f"[{PLUGIN_NAME}] 鸣潮声骸评分插件已关闭")
