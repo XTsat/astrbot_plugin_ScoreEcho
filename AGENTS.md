@@ -25,7 +25,7 @@
 |---|---|
 | `main.py` | 全部后端逻辑：图片获取与缓存、图片压缩、评分 API 请求、指令与 LLM 工具入口 |
 | `metadata.yaml` | 插件元数据（版本源） |
-| `_conf_schema.json` | WebUI 配置 Schema（8 个顶层 key，平铺） |
+| `_conf_schema.json` | WebUI 配置 Schema（4 个功能分组：`basic` 基础 / `output` 输出 / `data` 数据 / `advanced` 高级，共 8 个配置项） |
 | `README.md` | 中文文档 |
 | `logo.png` | 插件图标 |
 | `agent-docs/` | 模板细则页（随模板复制而来，不是项目文档） |

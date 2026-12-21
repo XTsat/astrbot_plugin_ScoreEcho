@@ -43,14 +43,31 @@
 
 ## 配置
 
+### 基础
+
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
 | 小维API Token（`xwtoken`） | string | `""` | 必填，获取方式见「如何获取 xwtoken」 |
 | API Endpoint（`endpoint`） | string | `https://scoreecho.loping151.site/score` | 评分 API 的完整 URL，通常无需修改 |
+
+### 输出
+
+| 配置项 | 类型 | 默认值 | 说明 |
+|--------|------|--------|------|
 | 输出语言（`lang`） | string | `chs` | 输出语言：chs（简体中文）、en（English）、cht（繁體中文）、jp（日本語）、kr（한국어） |
 | 评分图模板池（`templates`） | list | `["all"]` | 可选 `all`、`ribbon`、`porcelain`、`midnight`、`scoreband`、`legacy_dark`；各模板样式见「其它」中的示意图，留空或包含 `all` 时按全部模板随机 |
+
+### 数据
+
+| 配置项 | 类型 | 默认值 | 说明 |
+|--------|------|--------|------|
 | 是否开启上下文图片缓存（`enable_context_cache`） | bool | `true` | 开启后会缓存近期消息中的图片 |
 | 上下文缓存图片数量（`context_cache_size`） | int | `2` | 每个会话最多缓存的图片数量，仅在开启上下文图片缓存时生效 |
+
+### 高级
+
+| 配置项 | 类型 | 默认值 | 说明 |
+|--------|------|--------|------|
 | 是否启用自定义角色别名（`enable_alias_mapping`） | bool | `false` | 开启后按别名表把用户输入的角色别名转换为标准角色名 |
 | 角色别名文件路径（`alias_file_path`） | string | `gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json` | 角色别名 JSON 文件的绝对路径，仅在启用自定义角色别名时生效 |
 

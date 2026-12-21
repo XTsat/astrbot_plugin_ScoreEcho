@@ -1,54 +1,103 @@
 {
-  "xwtoken": {
-    "description": "小维API Token",
-    "type": "string",
-    "hint": "必填。先到 https://github.com/Loping151/XutheringWavesUID#%E8%AF%B4%E6%98%8E 查看说明并加群，群公告里有注册链接；注册完成后按群公告方式通过审核即可获取。",
-    "obvious_hint": true,
-    "default": ""
+  "basic": {
+    "description": "基础",
+    "hint": "首次使用必须填写：API Token 与 API 地址",
+    "type": "object",
+    "items": {
+      "xwtoken": {
+        "description": "小维API Token",
+        "type": "string",
+        "hint": "必填。先到 https://github.com/Loping151/XutheringWavesUID#%E8%AF%B4%E6%98%8E 查看说明并加群，群公告里有注册链接；注册完成后按群公告方式通过审核即可获取。",
+        "obvious_hint": true,
+        "default": ""
+      },
+      "endpoint": {
+        "description": "API Endpoint",
+        "type": "string",
+        "hint": "小维评分API的完整URL",
+        "default": "https://scoreecho.loping151.site/score"
+      }
+    }
   },
-  "endpoint": {
-    "description": "API Endpoint",
-    "type": "string",
-    "hint": "小维评分API的完整URL",
-    "default": "https://scoreecho.loping151.site/score"
+  "output": {
+    "description": "输出",
+    "hint": "评分图的输出语言与模板池",
+    "type": "object",
+    "items": {
+      "lang": {
+        "description": "输出语言",
+        "type": "string",
+        "hint": "输出语言：chs（简体中文）、en（English）、cht（繁體中文）、jp（日本語）、kr（한국어）。",
+        "options": [
+          "chs",
+          "en",
+          "cht",
+          "jp",
+          "kr"
+        ],
+        "labels": [
+          "简体中文",
+          "English",
+          "繁體中文",
+          "日本語",
+          "한국어"
+        ],
+        "default": "chs"
+      },
+      "templates": {
+        "description": "评分图模板池",
+        "type": "list",
+        "hint": "可选：all（全部模板随机）、ribbon、porcelain、midnight、scoreband、legacy_dark；留空或包含 all 时按全部模板随机。",
+        "options": [
+          "all",
+          "ribbon",
+          "porcelain",
+          "midnight",
+          "scoreband",
+          "legacy_dark"
+        ],
+        "default": [
+          "all"
+        ]
+      }
+    }
   },
-  "lang": {
-    "description": "输出语言",
-    "type": "string",
-    "hint": "输出语言：chs（简体中文）、en（English）、cht（繁體中文）、jp（日本語）、kr（한국어）。",
-    "options": ["chs", "en", "cht", "jp", "kr"],
-    "labels": ["简体中文", "English", "繁體中文", "日本語", "한국어"],
-    "default": "chs"
+  "data": {
+    "description": "数据",
+    "hint": "上下文图片缓存相关",
+    "type": "object",
+    "items": {
+      "enable_context_cache": {
+        "description": "是否开启上下文图片缓存",
+        "type": "bool",
+        "hint": "开启后，插件会缓存近期消息中的图片，用于后续没有直接提供图片的评分指令或LLM调用。",
+        "default": true
+      },
+      "context_cache_size": {
+        "description": "上下文缓存图片数量",
+        "type": "int",
+        "hint": "设置在会话上下文中缓存的最多图片数量。仅在“开启上下文图片缓存”时生效。",
+        "default": 2
+      }
+    }
   },
-  "templates": {
-    "description": "评分图模板池",
-    "type": "list",
-    "hint": "可选：all（全部模板随机）、ribbon、porcelain、midnight、scoreband、legacy_dark；留空或包含 all 时按全部模板随机。",
-    "options": ["all", "ribbon", "porcelain", "midnight", "scoreband", "legacy_dark"],
-    "default": ["all"]
-  },
-  "enable_context_cache": {
-    "description": "是否开启上下文图片缓存",
-    "type": "bool",
-    "hint": "开启后，插件会缓存近期消息中的图片，用于后续没有直接提供图片的评分指令或LLM调用。",
-    "default": true
-  },
-  "context_cache_size": {
-    "description": "上下文缓存图片数量",
-    "type": "int",
-    "hint": "设置在会话上下文中缓存的最多图片数量。仅在“开启上下文图片缓存”时生效。",
-    "default": 2
-  },
-  "enable_alias_mapping": {
-    "description": "是否启用自定义角色别名",
-    "type": "bool",
-    "hint": "开启后，插件将根据提供的别名文件，将用户输入的角色别名转换为标准角色名再进行查询。",
-    "default": false
-  },
-  "alias_file_path": {
-    "description": "角色别名文件路径",
-    "type": "string",
-    "hint": "请输入wwuid角色别名JSON文件的绝对路径。仅在“启用自定义角色别名”开启时生效。",
-    "default": "gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json"
+  "advanced": {
+    "description": "高级",
+    "hint": "通常无需修改",
+    "type": "object",
+    "items": {
+      "enable_alias_mapping": {
+        "description": "是否启用自定义角色别名",
+        "type": "bool",
+        "hint": "开启后，插件将根据提供的别名文件，将用户输入的角色别名转换为标准角色名再进行查询。",
+        "default": false
+      },
+      "alias_file_path": {
+        "description": "角色别名文件路径",
+        "type": "string",
+        "hint": "请输入wwuid角色别名JSON文件的绝对路径。仅在“启用自定义角色别名”开启时生效。",
+        "default": "gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json"
+      }
+    }
   }
 }

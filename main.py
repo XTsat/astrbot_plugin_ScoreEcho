@@ -3,7 +3,7 @@ import base64
 import json
 import re
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from io import BytesIO
 
 import httpx
@@ -72,10 +72,10 @@ class ScoreEchoPlugin(Star):
         self.http_client = httpx.AsyncClient(timeout=30.0)
 
         # --- 从配置初始化缓存和别名设置 ---
-        self.enable_context_cache = self.config.get("enable_context_cache", True)
-        self.context_cache_size = self.config.get("context_cache_size", 2)
-        self.enable_alias_mapping = self.config.get("enable_alias_mapping", False)
-        self.alias_file_path = self.config.get("alias_file_path", "")
+        self.enable_context_cache = bool(self._get_conf("data", "enable_context_cache", True))
+        self.context_cache_size = int(self._get_conf("data", "context_cache_size", 2))
+        self.enable_alias_mapping = bool(self._get_conf("advanced", "enable_alias_mapping", False))
+        self.alias_file_path = str(self._get_conf("advanced", "alias_file_path", "") or "")
         self.alias_map: dict[str, str] = {}
 
         self.submission_window_seconds = 60
@@ -116,6 +116,13 @@ class ScoreEchoPlugin(Star):
                 logger.error(f"[{PLUGIN_NAME}] 加载角色别名文件时发生未知错误: {e}")
         elif self.enable_alias_mapping:
             logger.warning(f"[{PLUGIN_NAME}] 已启用角色别名映射，但未提供别名文件路径。")
+
+    def _get_conf(self, group: str, key: str, default: object = None) -> object:
+        """读取分组后的配置，并兼容旧版扁平配置。"""
+        section = self.config.get(group)
+        if isinstance(section, Mapping) and key in section:
+            return section.get(key, default)
+        return self.config.get(key, default)
 
     @filter.event_message_type(filter.EventMessageType.ALL, priority=-1)
     async def on_any_message_for_image_cache(self, event: AstrMessageEvent) -> None:
@@ -187,7 +194,7 @@ class ScoreEchoPlugin(Star):
 
     def _get_score_templates(self) -> list[str] | None:
         """获取评分图模板池配置；为空或包含 all 时返回 None（按全部模板随机）。"""
-        raw_templates = self.config.get("templates") or []
+        raw_templates = self._get_conf("output", "templates", []) or []
         if isinstance(raw_templates, str):
             raw_templates = [raw_templates]
         if not isinstance(raw_templates, (list, tuple)):
@@ -232,7 +239,7 @@ class ScoreEchoPlugin(Star):
         if not images_b64:
             return {"success": False, "error": "图片处理后为空，无法评分。"}
 
-        api_token = self.config.get("xwtoken", "")
+        api_token = str(self._get_conf("basic", "xwtoken", "") or "")
 
         # 强制检查 xwtoken，如果无效则直接报错
         if not api_token or api_token == "your_token_here":
@@ -242,8 +249,9 @@ class ScoreEchoPlugin(Star):
             }
 
         # 直接使用认证端点
-        api_endpoint = self.config.get(
-            "endpoint", "https://scoreecho.loping151.site/score"
+        api_endpoint = str(
+            self._get_conf("basic", "endpoint", "https://scoreecho.loping151.site/score")
+            or "https://scoreecho.loping151.site/score"
         )
         headers = {
             "Authorization": f"Bearer {api_token}",
@@ -256,7 +264,7 @@ class ScoreEchoPlugin(Star):
             payload["templates"] = templates
         if weight_id:
             payload["weight_id"] = weight_id
-        lang = str(self.config.get("lang") or "").strip()
+        lang = str(self._get_conf("output", "lang", "") or "").strip()
         if lang:
             payload["lang"] = lang
 
