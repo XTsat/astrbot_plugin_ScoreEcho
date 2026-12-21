@@ -15,6 +15,12 @@
 - **Character aliases**: optionally map aliases from a WutheringWavesUID alias file to canonical character names.
 - **Score image template pool**: restrict which score image templates are randomly picked.
 
+## How to get xwtoken
+
+1. Go to the [Loping151/XutheringWavesUID](https://github.com/Loping151/XutheringWavesUID#%E8%AF%B4%E6%98%8E) project page and follow its instructions to join the group.
+2. The group announcement contains a registration link — open it and register.
+3. After registering, complete the review as described in the group announcement to get your xwtoken.
+
 ## Commands
 
 | Command | Permission | Description |
@@ -32,7 +38,7 @@ After enabling the `score_wuthering_waves_echo` tool in the persona settings, yo
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| Xiaowei API Token (`xwtoken`) | string | `""` | Required. Apply for a token from [Loping151](https://github.com/Loping151) |
+| Xiaowei API Token (`xwtoken`) | string | `""` | Required; see "How to get xwtoken" |
 | API Endpoint (`endpoint`) | string | `https://scoreecho.loping151.site/score` | Full URL of the scoring API; normally no need to change |
 | Score image template pool (`templates`) | list | `["all"]` | One or more of `all`, `ribbon`, `porcelain`, `midnight`, `scoreband`, `legacy_dark`; empty or `all` means pick from all templates |
 | Enable context image cache (`enable_context_cache`) | bool | `true` | Cache recent images from messages |
@@ -48,4 +54,4 @@ This plugin is a derivative work built on the [Loping151/ScoreEcho](https://gith
 
 ### FAQ
 
-- If scoring fails, first check that a valid `xwtoken` is configured and that an LLM provider is available.
+- If scoring fails, first check that a valid `xwtoken` is configured (see "How to get xwtoken") and that an LLM provider is available.

@@ -15,6 +15,12 @@
 - **角色别名**：可选开启自定义角色别名，按 WutheringWavesUID 的别名表把输入的角色别名映射为标准角色名。
 - **评分图模板池**：可从多个评分图模板中指定随机范围。
 
+## 如何获取 xwtoken
+
+1. 先去原始项目 [Loping151/XutheringWavesUID](https://github.com/Loping151/XutheringWavesUID#%E8%AF%B4%E6%98%8E) 的「说明」页，按说明加入群。
+2. 群公告里有注册链接，打开链接注册。
+3. 注册完成后按群公告方式通过审核即可获取。
+
 ## 指令
 
 | 指令 | 权限 | 说明 |
@@ -32,7 +38,7 @@
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| 小维API Token（`xwtoken`） | string | `""` | 必填，请向小维（[Loping151](https://github.com/Loping151)）申请 |
+| 小维API Token（`xwtoken`） | string | `""` | 必填，获取方式见「如何获取 xwtoken」 |
 | API Endpoint（`endpoint`） | string | `https://scoreecho.loping151.site/score` | 评分 API 的完整 URL，通常无需修改 |
 | 评分图模板池（`templates`） | list | `["all"]` | 可选 `all`、`ribbon`、`porcelain`、`midnight`、`scoreband`、`legacy_dark`；留空或包含 `all` 时按全部模板随机 |
 | 是否开启上下文图片缓存（`enable_context_cache`） | bool | `true` | 开启后会缓存近期消息中的图片 |
@@ -48,4 +54,4 @@
 
 ### 常见问题
 
-- 无法评分时，先检查是否配置了有效的 `xwtoken`，以及 LLM 模型提供商是否可用。
+- 无法评分时，先检查是否配置了有效的 `xwtoken`（获取方式见「如何获取 xwtoken」），以及 LLM 模型提供商是否可用。

@@ -2,7 +2,7 @@
   "xwtoken": {
     "description": "小维API Token",
     "type": "string",
-    "hint": "请向小维(github@Loping151)申请你的API Token。",
+    "hint": "必填。先到 https://github.com/Loping151/XutheringWavesUID#%E8%AF%B4%E6%98%8E 查看说明并加群，群公告里有注册链接；注册完成后按群公告方式通过审核即可获取。",
     "obvious_hint": true,
     "default": ""
   },
