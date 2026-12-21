@@ -1,0 +1,51 @@
+<div align="center">
+<img src="logo.png" alt="Echoscore" width="160" />
+<h1>Echoscore</h1>
+<p><strong>Fast Wuthering Waves Echo scoring via the Xiaowei API, supporting images, quotes, and LLM tool calls.</strong></p>
+<p><sub>Echo Scoring &nbsp;&nbsp; Screenshot Scoring &nbsp;&nbsp; Context Cache &nbsp;&nbsp; Role Aliases &nbsp;&nbsp; LLM Tool</sub></p>
+<p><a href="README.md">中文</a> &nbsp;/&nbsp; <strong>English</strong></p>
+</div>
+
+## Features
+
+- **Screenshot scoring**: send a screenshot of an Echo's stat panel in Wuthering Waves and get a score result image back in chat.
+- **Two ways to score**: use a command to specify the character, Cost, and main stat precisely, or let an LLM with tool calling invoke the `score_wuthering_waves_echo` tool in conversation.
+- **Multiple images and quotes**: send several images at once, or score an image quoted (replied to) in chat.
+- **Context image cache**: recent images in the conversation are cached, so you can send the image first and the command afterwards.
+- **Character aliases**: optionally map aliases from a WutheringWavesUID alias file to canonical character names.
+- **Score image template pool**: restrict which score image templates are randomly picked.
+
+## Commands
+
+| Command | Permission | Description |
+|---------|------------|-------------|
+| `/评分 [角色名] [Cost] [主词条]` | Everyone | Score the Echo in the image. All arguments are optional; `查分` / `声骸` / `生蚝` also trigger it, and no spaces are needed (e.g. `/评分卡提1c`) |
+| `/清空评分缓存` | Everyone | Clear the context image cache of the current conversation |
+
+For example: send an image with `/评分卡提1c`, or send an image first and then `/声骸 吟霖 4c 导电伤害`.
+
+### LLM mode
+
+After enabling the `score_wuthering_waves_echo` tool in the persona settings, you can ask the LLM in natural language to score the Echo in an image, e.g. "帮我看一下这个声骸" or "看看这个 1c 给大贝姐用怎么样？". Context caching and character aliases work the same way here.
+
+## Configuration
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| Xiaowei API Token (`xwtoken`) | string | `""` | Required. Apply for a token from [Loping151](https://github.com/Loping151) |
+| API Endpoint (`endpoint`) | string | `https://scoreecho.loping151.site/score` | Full URL of the scoring API; normally no need to change |
+| Score image template pool (`templates`) | list | `["all"]` | One or more of `all`, `ribbon`, `porcelain`, `midnight`, `scoreband`, `legacy_dark`; empty or `all` means pick from all templates |
+| Enable context image cache (`enable_context_cache`) | bool | `true` | Cache recent images from messages |
+| Context cache image limit (`context_cache_size`) | int | `2` | Maximum number of images cached per conversation; only applies when the context cache is enabled |
+| Enable custom character aliases (`enable_alias_mapping`) | bool | `false` | Map user-entered character aliases to canonical names via the alias file |
+| Character alias file path (`alias_file_path`) | string | `gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json` | Absolute path to the character alias JSON file; only applies when custom aliases are enabled |
+
+## Misc
+
+### Credits
+
+This plugin is a derivative work built on the [Loping151/ScoreEcho](https://github.com/Loping151/ScoreEcho) API and adapted for AstrBot. All image recognition and scoring capabilities come from the original author.
+
+### FAQ
+
+- If scoring fails, first check that a valid `xwtoken` is configured and that an LLM provider is available.
