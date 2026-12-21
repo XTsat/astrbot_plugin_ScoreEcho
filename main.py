@@ -62,7 +62,7 @@ async def get_image_from_direct_event(event: AstrMessageEvent) -> list[Comp.Imag
     PLUGIN_NAME,
     "XTsat",
     "通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用、LLM 工具调用。",
-    "3.1.5",
+    "4.0.0",
     "https://github.com/XTsat/astrbot_plugin_ScoreEcho",
 )
 class ScoreEchoPlugin(Star):
