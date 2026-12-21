@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+import math
 import re
 import time
 from collections.abc import AsyncGenerator, Mapping
@@ -17,6 +18,11 @@ from astrbot.api.star import Context, Star, register
 
 PLUGIN_NAME = "astrbot_plugin_ScoreEcho"
 WEIGHT_ID_RE = re.compile(r"[cC][wW]_[0-9a-zA-Z]{8}")
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+MAX_IMAGE_PIXELS = 3840 * 2160
+MAX_DOWNLOAD_BYTES = 16 * 1024 * 1024
+IMAGE_FETCH_CONCURRENCY = 4
+API_TIMEOUT_SECONDS = 60.0
 
 
 def _split_weight_id(text: str) -> tuple[str, str | None]:
@@ -69,7 +75,18 @@ class ScoreEchoPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig) -> None:
         super().__init__(context)
         self.config = config
-        self.http_client = httpx.AsyncClient(timeout=30.0)
+        self.http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(API_TIMEOUT_SECONDS, connect=10.0),
+            limits=httpx.Limits(max_keepalive_connections=10, keepalive_expiry=30.0),
+            trust_env=False,
+        )
+        self._image_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(20.0, connect=10.0),
+            follow_redirects=True,
+            limits=httpx.Limits(max_connections=10, keepalive_expiry=30.0),
+            trust_env=False,
+        )
+        self._image_fetch_semaphore = asyncio.Semaphore(IMAGE_FETCH_CONCURRENCY)
 
         # --- 从配置初始化缓存和别名设置 ---
         self.enable_context_cache = bool(self._get_conf("data", "enable_context_cache", True))
@@ -199,24 +216,78 @@ class ScoreEchoPlugin(Star):
 
     @staticmethod
     def _process_image(image_bytes: bytes) -> bytes:
-        """
-        处理图片：转换RGB、调整大小和压缩。
-        将被 asyncio.to_thread 放到线程池中执行，避免阻塞主线程。
-        """
-        MAX_SIZE_BYTES = 2 * 1024 * 1024
+        """转换 RGB 并压缩；由调用方放进线程池执行，不阻塞事件循环。"""
         with Image.open(BytesIO(image_bytes)) as img:
+            source_format = img.format
             if img.mode != "RGB":
                 img = img.convert("RGB")
-            output_buffer = BytesIO()
-            quality = 95
-            while quality > 10:
-                output_buffer.seek(0)
-                output_buffer.truncate()
-                img.save(output_buffer, format="WEBP", quality=quality)
-                if output_buffer.tell() < MAX_SIZE_BYTES:
-                    break
-                quality -= 5
-            return output_buffer.getvalue()
+            scale = min(1.0, math.sqrt(MAX_IMAGE_PIXELS / (img.width * img.height)))
+            quality = 85
+            while True:
+                resized = img
+                if scale < 1.0:
+                    size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
+                    resized = img.resize(size, Image.Resampling.LANCZOS)
+                output_buffer = BytesIO()
+                # JPEG 源不缩放时直接重编码为 JPEG，省掉 WebP 的高耗时编码
+                if source_format == "JPEG" and scale >= 1.0:
+                    resized.save(output_buffer, format="JPEG", quality=quality, optimize=False)
+                else:
+                    # method=0 是最快编码档
+                    resized.save(output_buffer, format="WEBP", quality=quality, method=0)
+                size_bytes = output_buffer.tell()
+                if size_bytes <= MAX_IMAGE_BYTES:
+                    return output_buffer.getvalue()
+                # 超限时按比例缩小分辨率重试，而不是无限降低质量
+                scale *= 0.85
+                quality = max(70, quality - 5)
+
+    @staticmethod
+    def _encode_processed_image(image_bytes: bytes) -> str:
+        """把压缩后的字节做 base64 编码；纯 CPU 工作，随压缩一起进线程池。"""
+        return base64.b64encode(image_bytes).decode("utf-8")
+
+    async def _fetch_image_bytes(self, image_url: str) -> bytes:
+        """直接下载图片，失败时抛出异常交给上层兜底。"""
+        async with self._image_fetch_semaphore:
+            async with self._image_client.stream("GET", image_url) as response:
+                response.raise_for_status()
+                chunks: list[bytes] = []
+                total = 0
+                async for chunk in response.aiter_bytes():
+                    total += len(chunk)
+                    if total > MAX_DOWNLOAD_BYTES:
+                        raise ValueError(f"图片超过最大下载大小 {MAX_DOWNLOAD_BYTES} 字节")
+                    chunks.append(chunk)
+        return b"".join(chunks)
+
+    async def _prepare_image_base64(self, image: Comp.Image) -> str | None:
+        """把一张图片变成 API 需要的 base64；优先直连下载，失败回退 AstrBot 解码。"""
+        image_url = image.url or ""
+        image_bytes: bytes | None = None
+        if image_url.startswith(("http://", "https://")):
+            try:
+                image_bytes = await self._fetch_image_bytes(image_url)
+            except Exception as e:
+                logger.warning(
+                    f"[{PLUGIN_NAME}] 直连下载图片失败，回退消息组件解码: {e}"
+                )
+                image_bytes = None
+
+        if image_bytes is None:
+            image_b64_str = await image.convert_to_base64()
+            if not image_b64_str:
+                return None
+            if image_b64_str.startswith("data:"):
+                image_b64_str = image_b64_str.split(",", 1)[-1]
+            elif image_b64_str.startswith("base64://"):
+                image_b64_str = image_b64_str.removeprefix("base64://")
+            image_bytes = base64.b64decode(image_b64_str)
+
+        if not image_bytes:
+            return None
+        compressed = await asyncio.to_thread(self._process_image, image_bytes)
+        return await asyncio.to_thread(self._encode_processed_image, compressed)
 
     def _get_score_templates(self) -> list[str] | None:
         """获取评分图模板池配置；为空或包含 all 时返回 None（按全部模板随机）。"""
@@ -237,26 +308,20 @@ class ScoreEchoPlugin(Star):
         images: list[Comp.Image],
         weight_id: str | None = None,
     ) -> dict[str, object]:
-        images_b64 = []
+        started = time.perf_counter()
         try:
-            # 1. 准备图片处理任务
-            tasks = []
-            for img_comp in images:
-                image_b64_str = await img_comp.convert_to_base64()
-                if not image_b64_str:
-                    continue
-                image_bytes = base64.b64decode(image_b64_str)
-                tasks.append(asyncio.to_thread(self._process_image, image_bytes))
-
-            if not tasks:
+            results = await asyncio.gather(
+                *(self._prepare_image_base64(img) for img in images),
+                return_exceptions=True,
+            )
+            images_b64: list[str] = []
+            for result in results:
+                if isinstance(result, str) and result:
+                    images_b64.append(result)
+                elif isinstance(result, Exception):
+                    logger.warning(f"[{PLUGIN_NAME}] 部分图片处理失败，已跳过: {result}")
+            if not images_b64:
                 return {"success": False, "error": "未能成功获取任何有效图片。"}
-
-            # 2. 并发执行所有图片处理任务
-            processed_images_bytes = await asyncio.gather(*tasks)
-
-            # 3. 将处理后的结果编码回 base64
-            for compressed_bytes in processed_images_bytes:
-                images_b64.append(base64.b64encode(compressed_bytes).decode("utf-8"))
 
         except Exception as e:
             logger.error(f"[{PLUGIN_NAME}] 图片处理失败: {e}")
@@ -295,12 +360,18 @@ class ScoreEchoPlugin(Star):
             payload["lang"] = lang
 
         try:
+            prepared_ms = round((time.perf_counter() - started) * 1000)
+            t_api = time.perf_counter()
             response = await self.http_client.post(
                 api_endpoint, headers=headers, json=payload
             )
             response.raise_for_status()
             data = response.json()
+            api_ms = round((time.perf_counter() - t_api) * 1000)
             if data.get("result_image_base64"):
+                logger.info(
+                    f"[{PLUGIN_NAME}] 评分请求完成：图片 {len(images_b64)} 张，预处理 {prepared_ms}ms，API {api_ms}ms。"
+                )
                 return {"success": True, "image_base64": data["result_image_base64"]}
             else:
                 return {
@@ -471,4 +542,5 @@ class ScoreEchoPlugin(Star):
 
     async def terminate(self) -> None:
         await self.http_client.aclose()
+        await self._image_client.aclose()
         logger.info(f"[{PLUGIN_NAME}] 鸣潮声骸评分插件已关闭")
