@@ -505,22 +505,27 @@ class ScoreEchoPlugin(Star):
     async def cmd_listen_score(
         self, event: AstrMessageEvent
     ) -> AsyncGenerator[MessageEventResult, None]:
-        """开启限时自动评分：窗口内本会话发出的图片都会自动评分。"""
+        """开启限时自动评分：窗口内本会话发出的图片都会自动评分，不带时长按配置的默认时长。"""
         umo = event.unified_msg_origin
         text = event.message_str.strip()
         if text.startswith("监听评分"):
             text = text[len("监听评分") :].strip()
-        if not text:
-            yield event.plain_result(self._listen_status_text(umo))
-            return
 
+        default_seconds = self._get_listen_default_seconds()
         duration_token, _, rest = text.partition(" ")
-        seconds = _parse_duration_seconds(duration_token)
-        if seconds is None:
-            yield event.plain_result(
-                "❌ 请把监听时长写在最前面，例如 /监听评分 5分钟 或 /监听评分 60秒，时长最长 1 小时。"
-            )
-            return
+        if duration_token:
+            seconds = _parse_duration_seconds(duration_token)
+            if seconds is None:
+                # 首段带数字说明是写错的时长，直接报错；否则当成省略时长的评分参数
+                if any(ch.isdigit() for ch in duration_token):
+                    yield event.plain_result(
+                        f"❌ 监听时长格式不对，例如 /监听评分 5分钟 或 /监听评分 60秒；不带时长按默认 {_format_duration_text(default_seconds)}监听。"
+                    )
+                    return
+                rest = text
+                seconds = default_seconds
+        else:
+            seconds = default_seconds
         if seconds < LISTEN_MIN_SECONDS or seconds > LISTEN_MAX_SECONDS:
             yield event.plain_result(
                 f"❌ 监听时长需在 {LISTEN_MIN_SECONDS} 秒到 {_format_duration_text(LISTEN_MAX_SECONDS)}之间。"
@@ -560,21 +565,22 @@ class ScoreEchoPlugin(Star):
         else:
             yield event.plain_result("当前没有在监听自动评分。")
 
-    def _listen_status_text(self, umo: str) -> str:
-        """返回当前监听状态，未在监听时返回用法说明。"""
-        window = self.listen_windows.get(umo)
-        if window:
-            remaining = window[0] - time.monotonic()
-            if remaining > 0:
-                return (
-                    f"⏳ 当前正在自动评分监听，还剩 {_format_duration_text(math.ceil(remaining))}。"
-                    "发送图片即可自动评分，发送 /停止监听 可提前结束。"
-                )
-            self.listen_windows.pop(umo, None)
-        return (
-            "用法：/监听评分 <时长> [角色名] [Cost] [主词条] [权重ID]\n"
-            "时长支持 60、30秒、5分钟、1小时（5 秒 ~ 1 小时）；开启后该会话在时长内发送的图片都会自动评分。"
-        )
+    def _get_listen_default_seconds(self) -> int:
+        """读取默认监听时长（秒）；配置无效时回落 5 分钟，并夹在允许时长范围内。"""
+        raw = self._get_conf("data", "listen_default_seconds", 300)
+        try:
+            seconds = int(raw)
+        except (TypeError, ValueError):
+            logger.warning(
+                f"[{PLUGIN_NAME}] 默认监听时长配置无效（{raw!r}），按 300 秒处理。"
+            )
+            return 300
+        clamped = max(LISTEN_MIN_SECONDS, min(LISTEN_MAX_SECONDS, seconds))
+        if clamped != seconds:
+            logger.warning(
+                f"[{PLUGIN_NAME}] 默认监听时长 {seconds} 秒超出 {LISTEN_MIN_SECONDS}~{LISTEN_MAX_SECONDS} 秒范围，按 {clamped} 秒处理。"
+            )
+        return clamped
 
     # --- 辅助函数，用于解析角色别名 ---
     def _resolve_role_alias(self, role_input: str | None) -> str | None:

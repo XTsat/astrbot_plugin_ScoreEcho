@@ -25,7 +25,7 @@
 |---|---|
 | `main.py` | 全部后端逻辑：图片获取与缓存、图片压缩、评分 API 请求、指令与 LLM 工具入口 |
 | `metadata.yaml` | 插件元数据（版本源） |
-| `_conf_schema.json` | WebUI 配置 Schema（4 个功能分组：`basic` 基础 / `output` 输出 / `data` 数据 / `advanced` 高级，共 8 个配置项） |
+| `_conf_schema.json` | WebUI 配置 Schema（4 个功能分组：`basic` 基础 / `output` 输出 / `data` 数据 / `advanced` 高级，共 9 个配置项） |
 | `README.md` | 中文文档 |
 | `logo.png` | 插件图标 |
 | `agent-docs/` | 模板细则页（随模板复制而来，不是项目文档） |
@@ -75,7 +75,7 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 | 入口 | 权限 | 说明 |
 |------|------|------|
 | `/清空评分缓存` | 全部 | 清除当前会话的上下文图片缓存 |
-| `/监听评分 <时长> [角色名] [Cost] [主词条] [权重ID]` | 全部 | 开启限时自动评分（5 秒 ~ 1 小时），窗口内本会话的图片会自动评分 |
+| `/监听评分 [时长] [角色名] [Cost] [主词条] [权重ID]` | 全部 | 开启限时自动评分（5 秒 ~ 1 小时，省略时长按 `listen_default_seconds`），窗口内本会话的图片会自动评分 |
 | `/停止监听` | 全部 | 提前结束当前会话的自动评分监听 |
 | `评分` / `查分` / `声骸` / `生蚝` + 参数 | 全部 | `@filter.on_llm_request(priority=1919810)` 以正则拦截，**不是** `filter.command` 注册 |
 | LLM 工具 `score_wuthering_waves_echo` | 全部 | 参数 `role` / `cost` / `main_stat` / `weight_id`，均由模型按对话填写 |
@@ -128,7 +128,7 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 - **限时自动评分监听**：按 `event.unified_msg_origin` 存内存中的 `listen_windows`（`time.monotonic()` 记到期时间 + 监听时解析好的评分参数），窗口内的图片消息由事件监听自动调 `_perform_scoring` 评分并 `stop_event()`，不落盘；消息本身是评分指令时跳过自动评分，避免重复评分。
 - **角色别名**：`enable_alias_mapping` 开启时，从 `alias_json`（原始 JSON）与 `alias_list`（template_list 多条 角色/别名）在 `__init__` 合并构建 `alias_map`（小写别名 → 标准名）；不再读外部别名文件。
 - **templates 配置**：`templates` 为非空且不含 `all` 的列表时，评分 payload 才带 `templates`；为空或含 `all` 走 API 全部模板随机。
-- **配置默认值**：`self.config.get(...)` 的回落值以 `_conf_schema.json` 的 `default` 为准（`context_cache_size` 2、`xwtoken` 空串），改默认值两处一起改。
+- **配置默认值**：`self.config.get(...)` 的回落值以 `_conf_schema.json` 的 `default` 为准（`context_cache_size` 2、`listen_default_seconds` 300、`xwtoken` 空串），改默认值两处一起改。
 - **插件身份**：`name` = `astrbot_plugin_ScoreEcho`（与仓库/目录名一致），`author` = `XTsat`，`repo` = `https://github.com/XTsat/astrbot_plugin_ScoreEcho`；`@register` 的插件名、作者、链接与 `metadata.yaml` 保持一致，改一处要同步另一处。
 - **评分结果图用 `Comp.Image(file=f"base64://{...}")` 直接发回**，不走 `event.plain_result`。
 - **自定义权重**：指令或 LLM 工具传 `weight_id`（`cw_xxxxxxxx`，正则见 `WEIGHT_ID_RE`）时作为 payload 的 `weight_id` 字段传评分 API。

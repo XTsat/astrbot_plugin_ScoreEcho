@@ -33,13 +33,13 @@
 | Command | Permission | Description |
 |---------|------------|-------------|
 | `/评分 [角色名] [Cost] [主词条]` | Everyone | Score the Echo in the image. All arguments are optional; `查分` / `声骸` / `生蚝` also trigger it, and no spaces are needed (e.g. `/评分卡提1c`) |
-| `/监听评分 <时长> [角色名] [Cost] [主词条] [权重ID]` | Everyone | Turn on timed auto-scoring: images sent in this conversation within the duration are scored automatically. Duration accepts `60`, `30秒`, `5分钟`, `1小时` (5 seconds to 1 hour); the other arguments are optional |
+| `/监听评分 [时长] [角色名] [Cost] [主词条] [权重ID]` | Everyone | Turn on timed auto-scoring: images sent in this conversation within the duration are scored automatically. Omit the duration to use the default 5 minutes; accepts `60`, `30秒`, `5分钟`, `1小时` (5 seconds to 1 hour). The other arguments are optional |
 | `/停止监听` | Everyone | Stop the timed auto-scoring of the current conversation early |
 | `/清空评分缓存` | Everyone | Clear the context image cache of the current conversation |
 
 For example: send an image with `/评分卡提1c`, or send an image first and then `/声骸 吟霖 4c 导电伤害`.
 
-Example: after `/监听评分 5分钟 卡提 1c`, every Echo screenshot sent in that conversation within 5 minutes is scored automatically with "卡提 1c". Send `/监听评分` without a duration to see the remaining time and usage.
+Example: after `/监听评分 5分钟 卡提 1c`, every Echo screenshot sent in that conversation within 5 minutes is scored automatically with "卡提 1c". Sending `/监听评分` alone uses the default duration (5 minutes, configurable); sending it again replaces the current listener.
 
 Custom weight: append a `cw_xxxxxxxx` weight ID to the command, e.g. `/评分卡提1c cw_xxxxxxxx`.
 
@@ -71,6 +71,7 @@ After enabling the `score_wuthering_waves_echo` tool in the persona settings, yo
 |--------|------|---------|-------------|
 | Enable context image cache (`enable_context_cache`) | bool | `true` | Cache recent images from messages |
 | Context cache image limit (`context_cache_size`) | int | `2` | Maximum number of images cached per conversation; only applies when the context cache is enabled |
+| Default listen duration (`listen_default_seconds`) | int | `300` | Default listen duration (seconds) when `/监听评分` is sent without a duration; 5 to 3600 |
 
 ### Advanced
 

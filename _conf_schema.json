@@ -76,7 +76,7 @@
   },
   "data": {
     "description": "数据",
-    "hint": "上下文图片缓存相关",
+    "hint": "上下文图片缓存与限时自动评分监听相关",
     "type": "object",
     "items": {
       "enable_context_cache": {
@@ -90,6 +90,17 @@
         "type": "int",
         "hint": "设置在会话上下文中缓存的最多图片数量。仅在“开启上下文图片缓存”时生效。",
         "default": 2
+      },
+      "listen_default_seconds": {
+        "description": "默认监听时长（秒）",
+        "type": "int",
+        "hint": "使用 /监听评分 不带时长时的默认监听时长，范围 5 ~ 3600 秒，默认 300（5 分钟）。",
+        "default": 300,
+        "slider": {
+          "min": 5,
+          "max": 3600,
+          "step": 5
+        }
       }
     }
   },
