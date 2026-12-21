@@ -1,6 +1,6 @@
 <div align="center">
-<img src="logo.png" alt="声骸评分" width="160" />
-<h1>声骸评分</h1>
+<img src="logo.png" alt="鸣潮声骸评分" width="160" />
+<h1>鸣潮声骸评分</h1>
 <p><strong>通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用、LLM 工具调用。</strong></p>
 <p><sub>声骸评分 &nbsp;&nbsp; 截图评分 &nbsp;&nbsp; 上下文缓存 &nbsp;&nbsp; 角色别名 &nbsp;&nbsp; LLM 工具</sub></p>
 <p><strong>中文</strong> &nbsp;/&nbsp; <a href="README_en.md">English</a></p>
@@ -84,7 +84,7 @@
 
 ### 致谢
 
-本插件基于 [Loping151/ScoreEcho](https://github.com/Loping151/ScoreEcho) 的 API 进行二次开发并适配 AstrBot，核心的图像识别与评分能力由原作者提供。
+本插件基于 [Loping151/ScoreEcho](https://github.com/Loping151/ScoreEcho) 的 API 进行二次开发并适配 AstrBot，核心的图像识别与评分能力由原作者提供；本仓库（XTsat）在上游 AstrBot 适配版基础上维护并新增功能。
 
 ### 常见问题
 

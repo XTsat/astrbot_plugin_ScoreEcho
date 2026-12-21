@@ -1,7 +1,7 @@
 # AGENTS.md — AstrBot 插件模板
 
 > 本文件是任何 AI 编码代理（agent）进入 **AstrBot 插件项目** 时的**必读入口**：身份、必须遵守的硬规则、细则索引。规范正文按主题外置在 `agent-docs/`，**动手前按索引读对应页**（不在自动注入范围内，`read` 打开）。
-> 适用项目：`astrbot_plugin_ScoreEcho`（展示名「声骸评分」），AstrBot 插件（Python）。
+> 适用项目：`astrbot_plugin_ScoreEcho`（展示名「鸣潮声骸评分」），AstrBot 插件（Python）。
 > **本项目**：AstrBot 的《鸣潮》声骸评分插件 —— 发送/引用声骸截图即可评分，支持指令与 LLM 工具（`score_wuthering_waves_echo`）两种入口，带上下文图片缓存与角色别名映射。
 >
 > **模板版本**：v0.4.12（2026-12-20） —— 本行标记本文件对应的 `astrbot-plugin` 模板版本。回填项目内容时**不要改动本行**；只有从上游合并到新版本时才把它更新为合并到的版本。
@@ -126,7 +126,7 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 - **角色别名**：`enable_alias_mapping` 开启时，从 `alias_json`（原始 JSON）与 `alias_list`（template_list 多条 角色/别名）在 `__init__` 合并构建 `alias_map`（小写别名 → 标准名）；不再读外部别名文件。
 - **templates 配置**：`templates` 为非空且不含 `all` 的列表时，评分 payload 才带 `templates`；为空或含 `all` 走 API 全部模板随机。
 - **配置默认值**：`self.config.get(...)` 的回落值以 `_conf_schema.json` 的 `default` 为准（`context_cache_size` 2、`xwtoken` 空串），改默认值两处一起改。
-- **插件 name 沿用上游 `astrbot_plugin_echoscore`**：与仓库/目录名 `astrbot_plugin_ScoreEcho` 不同，这是上游插件身份，改名会让老用户更新断掉，别动；`@register` 的插件名、作者、链接同样沿用上游。
+- **插件身份**：`name` = `astrbot_plugin_ScoreEcho`（与仓库/目录名一致），`author` = `XTsat`，`repo` = `https://github.com/XTsat/astrbot_plugin_ScoreEcho`；`@register` 的插件名、作者、链接与 `metadata.yaml` 保持一致，改一处要同步另一处。
 - **评分结果图用 `Comp.Image(file=f"base64://{...}")` 直接发回**，不走 `event.plain_result`。
 - **自定义权重**：指令或 LLM 工具传 `weight_id`（`cw_xxxxxxxx`，正则见 `WEIGHT_ID_RE`）时作为 payload 的 `weight_id` 字段传评分 API。
 - **输出语言**：配置 `lang` 直读，非空时作为 payload 的 `lang` 字段传给评分 API；默认 `chs`。

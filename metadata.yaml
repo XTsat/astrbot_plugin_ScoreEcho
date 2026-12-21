@@ -1,11 +1,13 @@
-name: "astrbot_plugin_echoscore"
-display_name: "声骸评分"
-desc: "通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用、LLM 工具调用。"
-short_desc: "鸣潮声骸截图评分"
-author: "Loping151 & timetetng"
+name: astrbot_plugin_ScoreEcho
+display_name: 鸣潮声骸评分
+desc: 通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用、LLM 工具调用。
+short_desc: 鸣潮声骸截图评分
 version: "3.1.5"
-repo: "https://github.com/timetetng/astrbot_plugin_echoscore"
+author: XTsat
+repo: https://github.com/XTsat/astrbot_plugin_ScoreEcho
 category: game
+astrbot_version: ">=4.14.7"
+social_link: https://github.com/XTsat
 tags:
   - 鸣潮
   - 声骸

@@ -15,7 +15,7 @@ from astrbot.api.event import AstrMessageEvent, MessageEventResult, filter
 from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star, register
 
-PLUGIN_NAME = "astrbot_plugin_echoscore"
+PLUGIN_NAME = "astrbot_plugin_ScoreEcho"
 WEIGHT_ID_RE = re.compile(r"[cC][wW]_[0-9a-zA-Z]{8}")
 
 
@@ -59,11 +59,11 @@ async def get_image_from_direct_event(event: AstrMessageEvent) -> list[Comp.Imag
 
 
 @register(
-    "astrbot_plugin_echoscore",
-    "loping151 & timetetng",
-    "基于loping151识别《鸣潮》声骸评分API的astrbot插件，提供LLM交互和指令两种使用方式",
+    PLUGIN_NAME,
+    "XTsat",
+    "通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用、LLM 工具调用。",
     "3.1.5",
-    "https://github.com/timetetng/astrbot_plugin_echoscore",
+    "https://github.com/XTsat/astrbot_plugin_ScoreEcho",
 )
 class ScoreEchoPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig) -> None:

@@ -84,7 +84,7 @@ Available score image template styles for `templates`:
 
 ### Credits
 
-This plugin is a derivative work built on the [Loping151/ScoreEcho](https://github.com/Loping151/ScoreEcho) API and adapted for AstrBot. All image recognition and scoring capabilities come from the original author.
+This plugin is a derivative work built on the [Loping151/ScoreEcho](https://github.com/Loping151/ScoreEcho) API and adapted for AstrBot. All image recognition and scoring capabilities come from the original author; this repository (XTsat) maintains the upstream AstrBot adaptation and adds features on top of it.
 
 ### FAQ
 
