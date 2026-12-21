@@ -75,7 +75,6 @@ class ScoreEchoPlugin(Star):
         self.enable_context_cache = bool(self._get_conf("data", "enable_context_cache", True))
         self.context_cache_size = int(self._get_conf("data", "context_cache_size", 2))
         self.enable_alias_mapping = bool(self._get_conf("advanced", "enable_alias_mapping", False))
-        self.alias_file_path = str(self._get_conf("advanced", "alias_file_path", "") or "")
         self.alias_map: dict[str, str] = {}
 
         self.submission_window_seconds = 60
@@ -89,33 +88,15 @@ class ScoreEchoPlugin(Star):
             f"[{PLUGIN_NAME}] 角色别名映射: {'已开启' if self.enable_alias_mapping else '已关闭'}"
         )
 
-        # --- 加载别名文件并构建反向映射表 ---
-        if self.enable_alias_mapping and self.alias_file_path:
-            try:
-                with open(self.alias_file_path, encoding="utf-8") as f:
-                    alias_data = json.load(f)
-
-                # 构建 {别名: 本名} 的反向映射，方便快速查找
-                for canonical_name, aliases in alias_data.items():
-                    for alias in aliases:
-                        self.alias_map[alias.lower()] = (
-                            canonical_name  # 使用小写以忽略大小写
-                        )
-
+        # --- 从配置构建别名映射，不再依赖外部别名文件 ---
+        if self.enable_alias_mapping:
+            self.alias_map = self._build_alias_map()
+            if self.alias_map:
                 logger.info(
-                    f"[{PLUGIN_NAME}] 成功加载角色别名文件，共构建 {len(self.alias_map)} 条别名映射。"
+                    f"[{PLUGIN_NAME}] 已加载角色别名，共构建 {len(self.alias_map)} 条别名映射。"
                 )
-
-            except FileNotFoundError:
-                logger.error(f"[{PLUGIN_NAME}] 角色别名文件未找到，路径: {self.alias_file_path}")
-            except json.JSONDecodeError:
-                logger.error(
-                    f"[{PLUGIN_NAME}] 角色别名文件格式错误，请检查是否为有效的JSON文件: {self.alias_file_path}"
-                )
-            except Exception as e:
-                logger.error(f"[{PLUGIN_NAME}] 加载角色别名文件时发生未知错误: {e}")
-        elif self.enable_alias_mapping:
-            logger.warning(f"[{PLUGIN_NAME}] 已启用角色别名映射，但未提供别名文件路径。")
+            else:
+                logger.warning(f"[{PLUGIN_NAME}] 已启用角色别名映射，但未配置任何别名。")
 
     def _get_conf(self, group: str, key: str, default: object = None) -> object:
         """读取分组后的配置，并兼容旧版扁平配置。"""
@@ -123,6 +104,51 @@ class ScoreEchoPlugin(Star):
         if isinstance(section, Mapping) and key in section:
             return section.get(key, default)
         return self.config.get(key, default)
+
+    def _build_alias_map(self) -> dict[str, str]:
+        """从 alias_json（原始 JSON）与 alias_list（多条 角色/别名）构建别名映射。"""
+        alias_map: dict[str, str] = {}
+
+        def add(canonical: object, alias: object) -> None:
+            name = str(canonical or "").strip()
+            text = str(alias or "").strip().lower()
+            if not name or not text:
+                return
+            if name.lower() != text:
+                alias_map[text] = name
+
+        raw_json = self._get_conf("advanced", "alias_json", "")
+        if isinstance(raw_json, str) and raw_json.strip():
+            try:
+                data = json.loads(raw_json)
+            except json.JSONDecodeError as e:
+                logger.error(f"[{PLUGIN_NAME}] 角色别名 JSON 格式错误: {e}")
+                data = None
+            if isinstance(data, Mapping):
+                for canonical, aliases in data.items():
+                    if isinstance(aliases, str):
+                        add(canonical, aliases)
+                    elif isinstance(aliases, (list, tuple)):
+                        for alias in aliases:
+                            add(canonical, alias)
+
+        rows = self._get_conf("advanced", "alias_list", [])
+        if isinstance(rows, Mapping):
+            rows = list(rows.values())
+        if isinstance(rows, (list, tuple)):
+            for row in rows:
+                if not isinstance(row, Mapping):
+                    continue
+                role = row.get("role", "")
+                aliases = row.get("aliases", "")
+                alias_items = (
+                    aliases
+                    if isinstance(aliases, (list, tuple))
+                    else [p.strip() for p in str(aliases).split(",")]
+                )
+                for alias in alias_items:
+                    add(role, alias)
+        return alias_map
 
     @filter.event_message_type(filter.EventMessageType.ALL, priority=-1)
     async def on_any_message_for_image_cache(self, event: AstrMessageEvent) -> None:

@@ -123,7 +123,7 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 - **两个入口共用 `_perform_scoring()`**：指令钩子与 LLM 工具都调它，改评分请求逻辑只改这一处。
 - **指令靠 `@filter.on_llm_request(priority=1919810)` 拦截**：正则 `^(评分|查分|声骸|生蚝)\s*(.*)$` 匹配后 `event.stop_event()` 并自行评分，不是 `filter.command` 注册；改匹配规则别吞普通聊天。
 - **上下文图片缓存**：按 `event.unified_msg_origin` 存内存中的 `context_image_cache`，只保留 60 秒 `submission_window_seconds` 窗口内最近 `context_cache_size` 张图；评分开始即清该会话缓存，不落盘。
-- **角色别名**：`enable_alias_mapping` 开启时，从 `alias_file_path`（WutheringWavesUID 的 `char_alias.json`，`{标准名: [别名...]}`）在 `__init__` 构建 `alias_map`（小写别名 → 标准名）。
+- **角色别名**：`enable_alias_mapping` 开启时，从 `alias_json`（原始 JSON）与 `alias_list`（template_list 多条 角色/别名）在 `__init__` 合并构建 `alias_map`（小写别名 → 标准名）；不再读外部别名文件。
 - **templates 配置**：`templates` 为非空且不含 `all` 的列表时，评分 payload 才带 `templates`；为空或含 `all` 走 API 全部模板随机。
 - **配置默认值**：`self.config.get(...)` 的回落值以 `_conf_schema.json` 的 `default` 为准（`context_cache_size` 2、`xwtoken` 空串），改默认值两处一起改。
 - **插件 name 沿用上游 `astrbot_plugin_echoscore`**：与仓库/目录名 `astrbot_plugin_ScoreEcho` 不同，这是上游插件身份，改名会让老用户更新断掉，别动；`@register` 的插件名、作者、链接同样沿用上游。

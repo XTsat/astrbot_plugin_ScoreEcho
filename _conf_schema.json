@@ -89,14 +89,40 @@
       "enable_alias_mapping": {
         "description": "是否启用自定义角色别名",
         "type": "bool",
-        "hint": "开启后，插件将根据提供的别名文件，将用户输入的角色别名转换为标准角色名再进行查询。",
+        "hint": "开启后，插件会把下方设置的别名映射为标准角色名再进行查询。",
         "default": false
       },
-      "alias_file_path": {
-        "description": "角色别名文件路径",
-        "type": "string",
-        "hint": "请输入wwuid角色别名JSON文件的绝对路径。仅在“启用自定义角色别名”开启时生效。",
-        "default": "gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json"
+      "alias_list": {
+        "description": "自定义角色别名",
+        "type": "template_list",
+        "hint": "可重复添加多条；每条填「角色名」和「别名」，多个别名用逗号分隔。",
+        "default": [],
+        "templates": {
+          "alias": {
+            "name": "角色别名",
+            "display_item": "role",
+            "items": {
+              "role": {
+                "type": "string",
+                "description": "角色名",
+                "hint": "标准角色名，如 椿、卡提希娅",
+                "default": ""
+              },
+              "aliases": {
+                "type": "string",
+                "description": "别名",
+                "hint": "多个别名用逗号分隔，如 大贝姐,椿姐姐",
+                "default": ""
+              }
+            }
+          }
+        }
+      },
+      "alias_json": {
+        "description": "角色别名原始 JSON",
+        "type": "text",
+        "hint": "可选。WutheringWavesUID 原始格式的 JSON（{标准角色名: [别名...]}），与上方列表合并生效。",
+        "default": ""
       }
     }
   }

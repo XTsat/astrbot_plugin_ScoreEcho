@@ -12,7 +12,7 @@
 - **Two ways to score**: use a command to specify the character, Cost, and main stat precisely, or let an LLM with tool calling invoke the `score_wuthering_waves_echo` tool in conversation.
 - **Multiple images and quotes**: send several images at once, or score an image quoted (replied to) in chat.
 - **Context image cache**: recent images in the conversation are cached, so you can send the image first and the command afterwards.
-- **Character aliases**: optionally map aliases from a WutheringWavesUID alias file to canonical character names.
+- **Character aliases**: optionally maintain aliases right in the plugin config (multi-row list or raw JSON) and map them to canonical character names.
 
 ### New features
 
@@ -68,8 +68,11 @@ After enabling the `score_wuthering_waves_echo` tool in the persona settings, yo
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| Enable custom character aliases (`enable_alias_mapping`) | bool | `false` | Map user-entered character aliases to canonical names via the alias file |
-| Character alias file path (`alias_file_path`) | string | `gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json` | Absolute path to the character alias JSON file; only applies when custom aliases are enabled |
+| Enable custom character aliases (`enable_alias_mapping`) | bool | `false` | Map the aliases configured below to canonical names before scoring |
+| Custom character aliases (`alias_list`) | template_list | `[]` | Repeatable rows, each with a canonical character name and aliases (comma-separated) |
+| Raw character alias JSON (`alias_json`) | text | empty | Optional WutheringWavesUID-format JSON (`{"canonical": ["alias", ...]}`), merged with the list above |
+
+> Aliases no longer read an external file; set them directly in the two items above and they are saved with the plugin config.
 
 ## Misc
 
