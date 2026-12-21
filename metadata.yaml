@@ -4,6 +4,8 @@ desc: 通过小维 API 提供快速的鸣潮声骸评分，支持图文、引用
 short_desc: 鸣潮声骸截图评分
 version: "4.0.0"
 author: XTsat
+contributors:
+  - Loping151
 repo: https://github.com/XTsat/astrbot_plugin_ScoreEcho
 category: game
 astrbot_version: ">=4.14.7"
