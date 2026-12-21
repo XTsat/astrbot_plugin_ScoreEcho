@@ -47,8 +47,10 @@
 
 | 配置项 | 类型 | 默认值 | 说明 |
 |--------|------|--------|------|
-| 小维API Token（`xwtoken`） | string | `""` | 必填，获取方式见「如何获取 xwtoken」 |
+| 小维API Token（`xwtoken`） | string | `""` | 填写后优先走 Token 接口，获取方式见「如何获取 xwtoken」；未填时回退到下方网页免费接口 |
+| 无 Token 时回退网页免费接口（`web_fallback`） | bool | `true` | `xwtoken` 为空时使用网页版评分接口；填了 `xwtoken` 优先走 Token 接口。该接口按 IP 每日限次，用完后当天无法再评分 |
 | API Endpoint（`endpoint`） | string | `https://scoreecho.loping151.site/score` | 评分 API 的完整 URL，通常无需修改 |
+| 网页免费接口地址（`web_endpoint`） | string | `https://scoreecho.loping151.site/web/score` | 仅未填 Token 时使用，通常无需修改 |
 
 ### 输出
 
@@ -88,4 +90,4 @@
 
 ### 常见问题
 
-- 无法评分时，先检查是否配置了有效的 `xwtoken`（获取方式见「如何获取 xwtoken」），以及 LLM 模型提供商是否可用。
+- 无法评分时，先检查是否配置了有效的 `xwtoken`（获取方式见「如何获取 xwtoken」），以及 LLM 模型提供商是否可用。使用网页免费接口时若提示今日次数已用完，请填写 `xwtoken` 或次日再试。

@@ -330,24 +330,35 @@ class ScoreEchoPlugin(Star):
         if not images_b64:
             return {"success": False, "error": "图片处理后为空，无法评分。"}
 
-        api_token = str(self._get_conf("basic", "xwtoken", "") or "")
+        api_token = str(self._get_conf("basic", "xwtoken", "") or "").strip()
+        has_token = bool(api_token) and api_token != "your_token_here"
+        use_web_fallback = bool(self._get_conf("basic", "web_fallback", True))
 
-        # 强制检查 xwtoken，如果无效则直接报错
-        if not api_token or api_token == "your_token_here":
+        # 没有有效 token 时：开启回退才走网页免费接口，否则明确报错
+        if not has_token and not use_web_fallback:
             return {
                 "success": False,
-                "error": "未配置有效的 xwtoken。请在插件配置中填写有效的 Token 以使用评分服务。",
+                "error": "未配置有效的 xwtoken。请在插件配置中填写有效的 Token，或开启「无 Token 时回退网页免费接口」。",
             }
 
-        # 直接使用认证端点
-        api_endpoint = str(
-            self._get_conf("basic", "endpoint", "https://scoreecho.loping151.site/score")
-            or "https://scoreecho.loping151.site/score"
-        )
-        headers = {
-            "Authorization": f"Bearer {api_token}",
-            "Content-Type": "application/json",
-        }
+        if has_token:
+            api_endpoint = str(
+                self._get_conf("basic", "endpoint", "https://scoreecho.loping151.site/score")
+                or "https://scoreecho.loping151.site/score"
+            )
+            headers = {
+                "Authorization": f"Bearer {api_token}",
+                "Content-Type": "application/json",
+            }
+        else:
+            api_endpoint = str(
+                self._get_conf("basic", "web_endpoint", "https://scoreecho.loping151.site/web/score")
+                or "https://scoreecho.loping151.site/web/score"
+            )
+            headers = {
+                "Content-Type": "application/json",
+                "X-Web-Request": "true",
+            }
 
         payload = {"command_str": command_str, "images_base64": images_b64}
         templates = self._get_score_templates()
@@ -358,6 +369,9 @@ class ScoreEchoPlugin(Star):
         lang = str(self._get_conf("output", "lang", "") or "").strip()
         if lang:
             payload["lang"] = lang
+
+        if not has_token:
+            payload["user_data"] = None
 
         try:
             prepared_ms = round((time.perf_counter() - started) * 1000)
@@ -374,11 +388,25 @@ class ScoreEchoPlugin(Star):
                 )
                 return {"success": True, "image_base64": data["result_image_base64"]}
             else:
+                message = str(data.get("message") or "")
                 return {
                     "success": False,
-                    "error": data.get("message", "API未能生成图片。"),
+                    "error": message or "API未能生成图片。",
                 }
         except httpx.HTTPStatusError as e:
+            if e.response.status_code == 429 and not has_token:
+                # 网页接口的 429 detail 在响应体 detail 字段，不是 message
+                logger.warning(f"[{PLUGIN_NAME}] 网页免费接口达到每日次数上限（429）")
+                try:
+                    detail = str(e.response.json().get("detail") or "")
+                except Exception as exc:
+                    logger.error(f"[{PLUGIN_NAME}] 解析网页接口 429 响应失败: {exc}")
+                    detail = ""
+                return {
+                    "success": False,
+                    "error": detail
+                    or "网页免费接口请求过于频繁或今日次数已用完，请稍后再试或填写 xwtoken。",
+                }
             logger.error(
                 f"[{PLUGIN_NAME}] 评分 API 返回错误状态码 {e.response.status_code}: {e}"
             )

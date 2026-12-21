@@ -47,8 +47,10 @@ After enabling the `score_wuthering_waves_echo` tool in the persona settings, yo
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| Xiaowei API Token (`xwtoken`) | string | `""` | Required; see "How to get xwtoken" |
+| Xiaowei API Token (`xwtoken`) | string | `""` | When set, the token endpoint is used first (see "How to get xwtoken"); when empty, falls back to the free web endpoint below |
+| Fall back to free web endpoint when no token (`web_fallback`) | bool | `true` | When `xwtoken` is empty, the web scoring endpoint is used; a set `xwtoken` always takes priority. The web endpoint is rate-limited per IP per day and stops working for the day once the quota is used up |
 | API Endpoint (`endpoint`) | string | `https://scoreecho.loping151.site/score` | Full URL of the scoring API; normally no need to change |
+| Free web endpoint (`web_endpoint`) | string | `https://scoreecho.loping151.site/web/score` | Only used when the free web endpoint is on and no token is set; normally no need to change |
 
 ### Output
 
@@ -88,4 +90,4 @@ This plugin is a derivative work built on the [Loping151/ScoreEcho](https://gith
 
 ### FAQ
 
-- If scoring fails, first check that a valid `xwtoken` is configured (see "How to get xwtoken") and that an LLM provider is available.
+- If scoring fails, first check that a valid `xwtoken` is configured (see "How to get xwtoken") and that an LLM provider is available. When using the free web endpoint, a "daily quota used up" message means you should set `xwtoken` or try again tomorrow.
