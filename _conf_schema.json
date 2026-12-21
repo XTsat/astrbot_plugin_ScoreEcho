@@ -12,6 +12,14 @@
     "hint": "小维评分API的完整URL",
     "default": "https://scoreecho.loping151.site/score"
   },
+  "templates": {
+    "description": "评分图模板池",
+    "type": "list",
+    "hint": "可选：all（全部模板随机）、ribbon、porcelain、midnight、scoreband、legacy_dark；留空或包含 all 时按全部模板随机。",
+    "options": ["all", "ribbon", "porcelain", "midnight", "scoreband", "legacy_dark"],
+    "render_type": "checkbox",
+    "default": ["all"]
+  },
   "enable_context_cache": {
     "description": "是否开启上下文图片缓存",
     "type": "bool",

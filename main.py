@@ -172,6 +172,19 @@ class ScoreEchoPlugin(Star):
                 quality -= 5
             return output_buffer.getvalue()
 
+    def _get_score_templates(self) -> list[str] | None:
+        """获取评分图模板池配置；为空或包含 all 时返回 None（按全部模板随机）。"""
+        raw_templates = self.config.get("templates") or []
+        if isinstance(raw_templates, str):
+            raw_templates = [raw_templates]
+        if not isinstance(raw_templates, (list, tuple)):
+            return None
+
+        templates = [str(name).strip() for name in raw_templates if str(name).strip()]
+        if not templates or any(name.lower() == "all" for name in templates):
+            return None
+        return templates
+
     async def _perform_scoring(
         self, command_str: str, images: list[Comp.Image]
     ) -> dict[str, Any]:
@@ -221,6 +234,9 @@ class ScoreEchoPlugin(Star):
         }
 
         payload = {"command_str": command_str, "images_base64": images_b64}
+        templates = self._get_score_templates()
+        if templates:
+            payload["templates"] = templates
 
         try:
             response = await self.http_client.post(

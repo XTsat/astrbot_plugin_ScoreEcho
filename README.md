@@ -44,6 +44,7 @@
 | `endpoint`             | string  | 评分API的完整URL。通常无需修改。                                                                           | `https://scoreecho.Loping151.site/score`                                                 |
 | `enable_context_cache` | bool    | **（推荐开启）** 是否开启上下文图片缓存。开启后，可先发图再发指令。                                         | `true`                                                                                 |
 | `context_cache_size`   | int     | 在一个对话中，最多缓存多少张最近的图片。这些图片都会自动传给评分API，请不要配置太多                                                                   | `2`                                                                                    |
+| `templates`            | list    | 评分图模板池，可选 `all`、`ribbon`、`porcelain`、`midnight`、`scoreband`、`legacy_dark`；留空或包含 `all` 时按全部模板随机。 | `["all"]`                                                                              |
 | `enable_alias_mapping` | bool    | 是否启用自定义角色别名。开启后，可使用你自己WWUID的角色别名配置进行映射。                                        | `false`                                                                                |
 | `alias_file_path`      | string  | 角色别名JSON文件的绝对路径。推荐与 [WutheringWavesUID](https://github.com/tyql688/WutheringWavesUID) 插件共用同一份别名文件。 | `gsuid_core/plugins/WutheringWavesUID/WutheringWavesUID/utils/alias/char_alias.json` |
 
