@@ -16,8 +16,8 @@
 
 ### New features
 
-- **Score image template pool**: restrict which score image templates are randomly picked.
-- **Custom weights**: include a `cw_xxxxxxxx` weight ID in a command or LLM tool call to score with that weight (weights at www.loping151.site).
+- **Score image template pool**: choose which score image template(s) to use.
+- **Custom weights**: include a `cw_xxxxxxxx` weight ID in a command or LLM tool call to score with that weight (weights at [www.loping151.site](https://www.loping151.site)).
 - **Output language**: choose the score image output language in the plugin config (`lang`).
 
 ## How to get xwtoken
