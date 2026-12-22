@@ -12,11 +12,11 @@
 - **Two ways to score**: use a command to specify the character, Cost, and main stat precisely, or let an LLM with tool calling invoke the `score_wuthering_waves_echo` tool in conversation.
 - **Multiple images and quotes**: send several images at once, or score an image quoted (replied to) in chat.
 - **Context image cache**: recent images in the conversation are cached, so you can send the image first and the command afterwards.
-- **Timed auto-scoring**: start listening with `/监听评分` and every image sent in that conversation within the time limit is scored automatically — handy for sending a batch of screenshots.
 - **Character aliases**: optionally maintain aliases right in the plugin config (multi-row list or raw JSON) and map them to canonical character names.
 
 ### New features
 
+- **Timed auto-scoring**: start listening with `/监听评分` and every image sent in that conversation within the time limit is scored automatically — handy for sending a batch of screenshots.
 - **Score image template pool**: choose which score image template(s) to use.
 - **Custom weights**: include a `cw_xxxxxxxx` weight ID in a command or LLM tool call to score with that weight (weights at [www.loping151.site](https://www.loping151.site)).
 - **Output language**: choose the score image output language in the plugin config (`lang`).

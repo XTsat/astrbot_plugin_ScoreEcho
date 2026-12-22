@@ -133,3 +133,4 @@ Python **3.12+**（AstrBot ≥ v4.14.7 的运行要求）。依赖只进 `requir
 - **评分结果图用 `Comp.Image(file=f"base64://{...}")` 直接发回**，不走 `event.plain_result`。
 - **自定义权重**：指令或 LLM 工具传 `weight_id`（`cw_xxxxxxxx`，正则见 `WEIGHT_ID_RE`）时作为 payload 的 `weight_id` 字段传评分 API。
 - **输出语言**：配置 `lang` 直读，非空时作为 payload 的 `lang` 字段传给评分 API；默认 `chs`。
+- **上游没有的功能归入「新增功能」**：相对上游（`base/main`，即上游 AstrBot 适配版）新增的所有功能（含配置项、指令、行为改动），在 `README.md` / `README_en.md` 的功能板块一律写到「新增功能 / New features」小节，不混进功能列表。
