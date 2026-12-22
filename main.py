@@ -486,29 +486,68 @@ class ScoreEchoPlugin(Star):
                     "error": message or "API未能生成图片。",
                 }
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 429 and not has_token:
+            status_code = e.response.status_code
+            detail = self._extract_error_detail(e.response)
+            if status_code == 429 and not has_token:
                 # 网页接口的 429 detail 在响应体 detail 字段，不是 message
                 logger.warning(f"[{PLUGIN_NAME}] 网页免费接口达到每日次数上限（429）")
-                try:
-                    detail = str(e.response.json().get("detail") or "")
-                except Exception as exc:
-                    logger.error(f"[{PLUGIN_NAME}] 解析网页接口 429 响应失败: {exc}")
-                    detail = ""
                 return {
                     "success": False,
                     "error": detail
                     or "网页免费接口请求过于频繁或今日次数已用完，请稍后再试或填写 xwtoken。",
                 }
+            if status_code in (401, 403):
+                logger.error(
+                    f"[{PLUGIN_NAME}] 评分 API 鉴权失败（{status_code}）: {e}"
+                )
+                message = "xwtoken 无效或没有访问权限，请检查插件配置中的 Token 后重试。"
+                return {
+                    "success": False,
+                    "error": f"{message}（{detail}）" if detail else message,
+                }
+            if status_code == 429:
+                logger.warning(f"[{PLUGIN_NAME}] 评分 API 请求过于频繁（429）: {e}")
+                return {
+                    "success": False,
+                    "error": detail or "评分接口请求过于频繁或额度已用完，请稍后再试。",
+                }
+            if status_code >= 500:
+                logger.error(f"[{PLUGIN_NAME}] 评分 API 服务异常（{status_code}）: {e}")
+                return {
+                    "success": False,
+                    "error": f"评分服务暂时不可用（HTTP {status_code}），请稍后再试。",
+                }
             logger.error(
-                f"[{PLUGIN_NAME}] 评分 API 返回错误状态码 {e.response.status_code}: {e}"
+                f"[{PLUGIN_NAME}] 评分 API 返回错误状态码 {status_code}: {e}"
             )
             return {
                 "success": False,
-                "error": f"API请求返回错误状态码: {e.response.status_code} - {e}",
+                "error": detail or f"评分请求失败（HTTP {status_code}），请稍后再试。",
             }
+        except httpx.TimeoutException as e:
+            logger.error(f"[{PLUGIN_NAME}] 评分 API 请求超时: {e}")
+            return {"success": False, "error": "评分请求超时，请稍后再试。"}
+        except httpx.RequestError as e:
+            logger.error(f"[{PLUGIN_NAME}] 评分 API 网络请求失败: {e}")
+            return {"success": False, "error": "无法连接评分接口，请检查网络后重试。"}
         except Exception as e:
             logger.error(f"[{PLUGIN_NAME}] 评分 API 请求或处理失败: {e}")
             return {"success": False, "error": f"API请求或处理时发生错误: {e}"}
+
+    @staticmethod
+    def _extract_error_detail(response: httpx.Response) -> str:
+        """从错误的接口响应里取出可读的 detail/message 文本，取不到时返回空串。"""
+        try:
+            data = response.json()
+        except Exception as exc:
+            logger.error(f"[{PLUGIN_NAME}] 解析评分接口错误响应失败: {exc}")
+            return ""
+        if isinstance(data, Mapping):
+            for key in ("detail", "message", "error"):
+                value = data.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+        return ""
 
     @filter.command("清空评分缓存")
     async def clear_score_cache_command(
