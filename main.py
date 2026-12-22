@@ -4,6 +4,7 @@ import json
 import math
 import re
 import time
+import weakref
 from collections.abc import AsyncGenerator, Mapping
 from io import BytesIO
 
@@ -131,6 +132,9 @@ class ScoreEchoPlugin(Star):
         self.submission_window_seconds = 60
         self.context_image_cache: dict[str, tuple[list[Comp.Image], float]] = {}
         self.listen_windows: dict[str, tuple[float, str, str | None]] = {}
+        self._listen_score_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = (
+            weakref.WeakValueDictionary()
+        )
 
         logger.info(f"[{PLUGIN_NAME}] 鸣潮声骸评分插件加载成功")
         logger.info(
@@ -255,8 +259,7 @@ class ScoreEchoPlugin(Star):
         window = self.listen_windows.get(umo)
         if not window:
             return
-        expires_at, command_str, weight_id = window
-        if time.monotonic() >= expires_at:
+        if time.monotonic() >= window[0]:
             self.listen_windows.pop(umo, None)
             logger.info(f"[{PLUGIN_NAME}] 会话 {umo} 的自动评分监听已到期。")
             return
@@ -264,21 +267,36 @@ class ScoreEchoPlugin(Star):
         if re.match(r"^(评分|查分|声骸|生蚝)", event.message_str.strip(), re.IGNORECASE):
             return
 
-        logger.info(
-            f"[{PLUGIN_NAME}] 会话 {umo} 处于自动评分监听中，开始为该消息的 {len(images)} 张图片评分。"
-        )
-        if umo in self.context_image_cache:
-            del self.context_image_cache[umo]
-        result = await self._perform_scoring(command_str, images, weight_id)
-        if result["success"]:
-            await event.send(
-                event.chain_result(
-                    [Comp.Image(file=f"base64://{result['image_base64']}")]
-                )
+        # 同一会话的图片逐张依次评分，避免连续发图时同时请求评分接口
+        lock = self._listen_score_locks.get(umo)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._listen_score_locks[umo] = lock
+        async with lock:
+            # 排队等待期间监听可能已到期或被手动停止，需要重新确认
+            window = self.listen_windows.get(umo)
+            if not window:
+                return
+            expires_at, command_str, weight_id = window
+            if time.monotonic() >= expires_at:
+                self.listen_windows.pop(umo, None)
+                logger.info(f"[{PLUGIN_NAME}] 会话 {umo} 的自动评分监听已到期。")
+                return
+            logger.info(
+                f"[{PLUGIN_NAME}] 会话 {umo} 处于自动评分监听中，开始为该消息的 {len(images)} 张图片评分。"
             )
-        else:
-            await event.send(event.plain_result(f"评分失败了：\n{result['error']}"))
-        event.stop_event()
+            if umo in self.context_image_cache:
+                del self.context_image_cache[umo]
+            result = await self._perform_scoring(command_str, images, weight_id)
+            if result["success"]:
+                await event.send(
+                    event.chain_result(
+                        [Comp.Image(file=f"base64://{result['image_base64']}")]
+                    )
+                )
+            else:
+                await event.send(event.plain_result(f"评分失败了：\n{result['error']}"))
+            event.stop_event()
 
     async def _get_images_from_context(
         self, event: AstrMessageEvent
