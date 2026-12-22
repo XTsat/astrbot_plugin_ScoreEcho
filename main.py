@@ -279,10 +279,17 @@ class ScoreEchoPlugin(Star):
             umo = event.unified_msg_origin
             cached_data = self.context_image_cache.get(umo)
             if cached_data:
-                images = cached_data[0]
-                logger.info(
-                    f"[{PLUGIN_NAME}] 图片获取：从上下文缓存为会话 {umo} 找到了 {len(images)} 张图片。"
-                )
+                cached_images, cached_at = cached_data
+                if time.time() - cached_at > self.submission_window_seconds:
+                    self.context_image_cache.pop(umo, None)
+                    logger.info(
+                        f"[{PLUGIN_NAME}] 会话 {umo} 的上下文图片缓存已过期，已丢弃。"
+                    )
+                else:
+                    images = cached_images
+                    logger.info(
+                        f"[{PLUGIN_NAME}] 图片获取：从上下文缓存为会话 {umo} 找到了 {len(images)} 张图片。"
+                    )
 
         return images
 
