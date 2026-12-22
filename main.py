@@ -205,6 +205,7 @@ class ScoreEchoPlugin(Star):
     @filter.event_message_type(filter.EventMessageType.ALL, priority=-1)
     async def on_any_message_for_image_cache(self, event: AstrMessageEvent) -> None:
         """缓存消息中的图片，并为处于自动评分监听窗口的会话自动评分。"""
+        self._prune_expired_listen_windows()
         images_in_message = [
             comp for comp in event.message_obj.message if isinstance(comp, Comp.Image)
         ]
@@ -233,6 +234,18 @@ class ScoreEchoPlugin(Star):
             logger.info(
                 f"[{PLUGIN_NAME}] 已更新会话 {umo} 的上下文缓存，当前共 {len(cached_images)} 张图片。"
             )
+
+    def _prune_expired_listen_windows(self) -> None:
+        """清理已到期的自动评分监听窗口，避免过期记录长期留在内存中。"""
+        now = time.monotonic()
+        expired = [
+            umo
+            for umo, (expires_at, _, _) in self.listen_windows.items()
+            if now >= expires_at
+        ]
+        for umo in expired:
+            self.listen_windows.pop(umo, None)
+            logger.info(f"[{PLUGIN_NAME}] 会话 {umo} 的自动评分监听已到期。")
 
     async def _auto_score_listened_images(
         self, event: AstrMessageEvent, images: list[Comp.Image]
