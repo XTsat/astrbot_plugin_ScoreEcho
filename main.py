@@ -733,15 +733,16 @@ class ScoreEchoPlugin(Star):
         command_str = " ".join(parts)
         result = await self._perform_scoring(command_str, images, weight_id)
 
+        role_label = f"{resolved_role}的声骸" if resolved_role else "声骸"
         if result["success"]:
             await event.send(
                 event.chain_result(
                     [Comp.Image(file=f"base64://{result['image_base64']}")]
                 )
             )
-            return f"{resolved_role}的声骸评分成功"
+            return f"{role_label}评分成功"
         else:
-            return f"{resolved_role}的声骸评分失败了，请将以下原因告知用户：{result['error']}"
+            return f"{role_label}评分失败了，请将以下原因告知用户：{result['error']}"
 
     async def terminate(self) -> None:
         await self.http_client.aclose()
